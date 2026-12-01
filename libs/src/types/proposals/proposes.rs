@@ -1,9 +1,8 @@
-use chrono::NaiveDate;
-
 use book::{
    debug,
    csv_utils::{ CsvHeader, CsvWriter },
    currency::usd::{ USD, mk_usd },
+   date_utils::Dttm,
    err_utils::ErrStr,
    num::percentage::{ Percentage, mk_percentage },
    string_utils::{ plural, s }
@@ -38,7 +37,7 @@ use crate::types::{
 pub struct Propose {
    header: AggregateHeader,
    close: Id,
-   close_date: NaiveDate,
+   close_date: Dttm,
    principal: Vec<Asset>,
    pivot: Vec<PropAsset>,
    propose: PropAsset
@@ -139,7 +138,7 @@ impl CsvWriter for Propose {
    }
 }
 
-fn mk_prop(open_pivots: Vec<Pivot>, c: Id, d: &NaiveDate,
+fn mk_prop(open_pivots: Vec<Pivot>, c: Id, d: &Dttm,
            pivot: Vec<PropAsset>, propose: PropAsset) -> (Propose, Id) {
    let header = add_header_info(&headers(&open_pivots));
    let principal = froms(&open_pivots);

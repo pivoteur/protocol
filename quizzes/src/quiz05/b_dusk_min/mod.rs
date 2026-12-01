@@ -1,10 +1,10 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    debug,
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::UppercaseString
 };
@@ -16,7 +16,7 @@ use libs::{
    types::tokens::coins::Coin
 };
 
-pub async fn propose(auth: &str, date: &NaiveDate, debug: bool) -> ErrStr<()> {
+pub async fn propose(auth: &str, date: &Dttm, debug: bool) -> ErrStr<()> {
    debug!("propose", debug);
    log!("Processing pools for {} on date {}", auth, date);
    let (proposals, no_closes) = process_pools(auth, date, debug).await?;
@@ -37,13 +37,13 @@ fn tokens_to_pivot(proposals: Vec<Proposal>) -> ErrStr<()> {
 /// Make the close pivot call
 #[derive(Debug, Parser)]
 #[command(name = "dusk")]
-#[command(version = "2.0.10")]
+#[command(version = "2.1.0")]
 struct Args {
    /// Protocol to analyze pivots to close, e.g.: PIVOT
    protocol: UppercaseString,
 
    /// Date to make the calls, e.g.: $LE_DATE
-   date: NaiveDate,
+   date: Dttm,
 
    /// Minimal output, suitable for updating calls.tsv
    #[arg(short, long)]
@@ -79,6 +79,6 @@ pub mod functional_tests {
 
    create_testing!("quiz05::b_dusk_min");
 
-   run!("full_dusk", now(propose("pivot", &yesterday(), false))?);
-   run!("dusky_min", now(propose("pivot", &yesterday(), true))?);
+   run!("full_dusk", now(propose("pivot", &yesterday().into(), false))?);
+   run!("dusky_min", now(propose("pivot", &yesterday().into(), true))?);
 }

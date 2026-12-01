@@ -1,24 +1,23 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
-
 use book::{
-   csv_utils::{CsvHeader,CsvWriter},
-   currency::usd::{USD,mk_usd},
+   csv_utils::{ CsvHeader, CsvWriter },
+   currency::usd::{ USD, mk_usd },
+   date_utils::Dttm,
    err_utils::{ ErrStr, err_or },
    num_utils::parse_commaless,
    utils::pred
 };
 
 use super::{
-   amounts::{Amount,mk_amt},
-   asset_types::{AssetType,AssetType::*,kinderize}
+   amounts::{ Amount, mk_amt },
+   asset_types::{ AssetType, AssetType::*, kinderize }
 };
 
 use crate::types::{
    blockchains::Blockchain,
-   measurable::{Measurable,weight},
-   proposals::prop_assets::{PropAsset,mk_prop_asset},
+   measurable::{ Measurable, weight },
+   proposals::prop_assets::{ PropAsset, mk_prop_asset },
    quotes::Quotes,
    tokens::coins::Coin,
    util::Token
@@ -39,7 +38,7 @@ impl Asset {
    pub fn is_virt(&self) -> bool { self.amount.is_virt() }
    pub fn blockchain(&self) -> Blockchain { self.blockchain.clone() }
    pub fn token(&self) -> Token { self.token.clone() }
-   pub fn committed(&self, date: &NaiveDate) -> ErrStr<Coin> {
+   pub fn committed(&self, date: &Dttm) -> ErrStr<Coin> {
       self.kind.committed(&self, date)
    }
 }

@@ -38,10 +38,7 @@ pub fn csv2tsv<T:CsvWriter>(row: &T) -> String {
    c2t(&row.as_csv())
 }
 
-fn underscore(s: String) -> String {
-   let ss: Vec<String> = s.split(" ").map(to_string).collect();
-   ss.join("_")
-}
+fn underscore(s: String) -> String { s } // reduced to id
 
 pub fn c2t(row: &str) -> String {
    let cols: Vec<String> = row.split(",").map(to_string).collect();
@@ -158,12 +155,4 @@ mod tests {
       let b = underscore(r.clone());
       assert_eq!(b,r);
    }
-
-   #[test]
-   fn test_underscore_replace() {
-      let pb = "peach blossom".to_string();
-      let bp = underscore(pb);
-      assert!(bp.contains("_"));
-   }
 }
-

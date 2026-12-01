@@ -1,11 +1,10 @@
-use chrono::NaiveDate;
-
 use std::collections::{ HashMap, HashSet };
+use book::date_utils::Dttm;
 use crate::types::{ measurable::Measurable, pivots::opens::Pivot, util::Id };
 
 pub fn extract_dates_amounts(open_pivots: &[Pivot])
-      -> HashMap<usize, (NaiveDate, f32)> {
-   let ans: HashMap<usize, (NaiveDate, f32)> =
+      -> HashMap<usize, (Dttm, f32)> {
+   let ans: HashMap<usize, (Dttm, f32)> =
       open_pivots.iter()
                  .map(|p| (p.index(), (p.opened(), p.sz() * 1.1)))
                  .collect();

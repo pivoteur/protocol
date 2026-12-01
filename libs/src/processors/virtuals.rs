@@ -7,6 +7,7 @@ use crate::types::{
 };
 
 use book::{
+   debug,
    csv_utils::{ CsvHeader, CsvWriter },
    currency::usd::USD,
    err_utils::ErrStr,
@@ -43,18 +44,19 @@ pub fn recompute_pivot(quotes: &Quotes, debug: bool)
 }
 
 fn recompute1(quotes: &Quotes, p: Pivot, debug: bool) -> ErrStr<Pivot> {
-   if debug { println!("For pivot:\n{}\n{}", p.header(), p.as_csv()); }
+   debug!("recompute1", debug);
+   log!("For pivot:\n{}\n{}", p.header(), p.as_csv());
    let mb_new_assets = p.recompute_assets(quotes)?;
    Ok(match mb_new_assets {
       Some((from, to)) => {
          let today = &quotes.date;
          let header = p.update_header(today);
          let new_piv1 = mk_pivot(header, from, to);
-         if debug { println!("\tRecomputed to:\n{}", new_piv1.as_csv()); }
+         log!("Recomputed to: {}", new_piv1.as_csv());
          new_piv1
       },
       None => {
-         if debug { println!("\tNo change"); }
+         log!("No change");
          p
       }
    })
@@ -165,7 +167,7 @@ mod counter_offerer {
       let roi0 = gain / new_origin;
       let roi = mk_percentage(roi0);
       let duration = call.close_date
-                         .signed_duration_since(call.opened)
+                         .signed_duration_since(call.opened.into_inner())
                          .num_days() as f32;
       let apr = mk_percentage(roi0 * 365.0 / duration);
       let c = call.clone();

@@ -4,7 +4,7 @@ use serde::{ Deserialize, Serialize };
 
 use book::{
    debug,
-   date_utils::today,
+   date_utils::{ Dttm, today },
    err_utils::ErrStr,
    list_utils::fst_snd,
    num::floats::safe_floats::mk_safe_float,
@@ -37,7 +37,7 @@ pub fn mk_pool(a: &str, b: &str) -> Pool {
 pub fn construct_pool(quotes: [(Token, f32);2], debug: bool) -> ErrStr<Pool> {
    let v: Vec<(&str, f32)> =
       quotes.iter().map(|(k,v)| (k.as_str(), *v)).collect();
-   let dict = mk_quotes(&today(), &v);
+   let dict = mk_quotes(&Dttm::from(today()), &v);
    let [prim, piv] = quotes;
    compute_pool(&dict, &fst(prim), &fst(piv), debug)
 }

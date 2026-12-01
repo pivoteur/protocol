@@ -1,6 +1,5 @@
-use chrono::NaiveDate;
-
 use book::{
+   date_utils::Dttm,
    err_utils::ErrStr, 
    utils::get_env
 };
@@ -23,7 +22,7 @@ use crate::{
 
 // ---- Proposals -------------------------------------------------------
 
-pub async fn process_pools(auth_name: &str, date: &NaiveDate, debug: bool)
+pub async fn process_pools(auth_name: &str, date: &Dttm, debug: bool)
       -> ErrStr<(Vec<Proposal>, Vec<Pool>)> {
    let auth = auth_name.to_uppercase();
    let root_url = get_env(&format!("{auth}_URL"))?;
@@ -32,9 +31,9 @@ pub async fn process_pools(auth_name: &str, date: &NaiveDate, debug: bool)
 }
 
 async fn process_pools0(root_url: &str, pools: &Vec<Pool>,
-                        date: &NaiveDate, debug: bool)
+                        date: &Dttm, debug: bool)
       -> ErrStr<(Vec<Proposal>, Vec<Pool>)> {
-   let quotes = fetch_quotes(&date).await?;
+   let quotes = fetch_quotes(date).await?;
    let a = &quotes.aliases;
    let proposer = propose_f(&quotes);
    let mut no_closes = Vec::new();
@@ -61,19 +60,19 @@ type Ix<A> = (A, usize);
 
 fn propose(proposer: impl Fn(Ixs<Pivot>, bool) -> ErrStr<Option<Ix<Propose>>>,
            pool: &Pool, prim: &Token, opens: Vec<Pivot>, closes: Vec<Pivot>,
-           max_date: &NaiveDate, debug: bool) -> ErrStr<Vec<Proposal>> {
+           max_date: &Dttm, debug: bool) -> ErrStr<Vec<Proposal>> {
    let next_close = next_close_id(&closes);
    let len = &opens.len();
    let (lefts, rights) = partition_on(prim, opens);
    let (follow, mut props) =
       if let Some((prop, nxt)) = proposer((lefts, next_close), debug)? {
-         (nxt, vec![mk_proposal(&pool, &max_date, *len, prop)])
+         (nxt, vec![mk_proposal(&pool, max_date, *len, prop)])
       } else {
          (next_close, Vec::new())
    };
    let _ = proposer((rights, follow), debug)?
       .and_then(|(prop, _)| {
-         props.push(mk_proposal(&pool, &max_date, *len, prop));
+         props.push(mk_proposal(&pool, max_date, *len, prop));
          Some(1)
       });
    Ok(props)
@@ -92,7 +91,7 @@ pub mod functional_tests {
    create_testing!("processors");
 
    run!("process_pools", {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let (calls,nixen) = now(process_pools("pivot", &yday, true))?;
       let hdr = format!("Calls for {}:\n", yday);
       print_table(&hdr, &calls);
@@ -110,13 +109,13 @@ mod tests {
 
    #[tokio::test]
    async fn fail_process_pools() {
-      let ans = process_pools("asdf", &yesterday(), true).await;
+      let ans = process_pools("asdf", &yesterday().into(), true).await;
       assert!(ans.is_err());
    }
 
    #[tokio::test]
    async fn test_process_pools_ok() {
-      let ans = process_pools("pivot", &yesterday(), true).await;
+      let ans = process_pools("pivot", &yesterday().into(), true).await;
       assert!(ans.is_ok());
    }
 
@@ -124,7 +123,8 @@ mod tests {
    async fn test_process_pools_all_pools_considered() -> ErrStr<()> {
       let (root_url, _aliases) = marshall()?;
       let pools = fetch_pool_names(&root_url).await?;
-      let (calls, neins) = process_pools("pivot", &yesterday(), true).await?;
+      let (calls, neins) =
+         process_pools("pivot", &yesterday().into(), true).await?;
       let npools = pools.len();
       let cnn = calls.len() + neins.len();
       assert!(cnn >= npools,

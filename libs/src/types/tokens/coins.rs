@@ -1,16 +1,15 @@
 use std::ops::AddAssign;
 
-use chrono::NaiveDate;
-
 use book::{
-   csv_utils::{CsvHeader,CsvWriter},
-   currency::usd::{USD,mk_usd},
+   csv_utils::{ CsvHeader, CsvWriter },
+   currency::usd::{ USD, mk_usd },
+   date_utils::Dttm,
    err_utils::ErrStr
 };
 
 use crate::types::{
    blockchains::Blockchain,
-   measurable::{Measurable,tvl},
+   measurable::{ Measurable, tvl },
    quotes::Quotes,
    util::Token
 };
@@ -24,7 +23,7 @@ pub struct Coin {
    token: Token,
    amount: f32,
    quote: USD,
-   pub date: NaiveDate
+   pub date: Dttm
 }
 
 impl AddAssign<f32> for Coin {
@@ -63,13 +62,13 @@ impl Coin {
 }
 
 pub fn mk_coin(k: &(Blockchain, Token), amount: f32,
-                quote: &USD, date: &NaiveDate) -> Coin {
+                quote: &USD, date: &Dttm) -> Coin {
    let (b, t) = k;
    Coin { blockchain: b.clone(),
-           token: t.clone(), 
-           amount, 
-           quote: quote.clone(),
-           date: date.clone() }
+          token: t.clone(), 
+          amount, 
+          quote: quote.clone(),
+          date: date.clone() }
 }
 
 // ----- PIVOT ASSET -------------------------------------------------------
@@ -118,7 +117,7 @@ pub mod test_data {
 
    pub fn coin(tok: &str, amt: f32) -> ErrStr<Coin> {
       let t = s(tok);
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let quotes = now(fetch_quotes(&yday))?;
       let qt = quotes.lookup(&t)?;
       Ok(mk_coin(&(AVALANCHE, t), amt, &mk_usd(qt), &yday))

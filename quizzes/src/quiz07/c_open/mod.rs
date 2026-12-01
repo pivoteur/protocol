@@ -1,10 +1,10 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
    csv_utils::CsvWriter,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::UppercaseString,
    utils::get_env
@@ -23,7 +23,7 @@ struct Args {
    protocol: UppercaseString,
 
    /// Date to run the pivot-pool scan, e.g.: $LE_DATE
-   date: NaiveDate,
+   date: Dttm,
 
    /// path of pivot pool, e.g.: data/pivots/open/raw/btc-eth.tsv
    path: String,
@@ -39,7 +39,7 @@ pub async fn runoff_with_args() -> ErrStr<()> {
                                     &args.path, args.debug).await
 }
 
-async fn generate_available_assets_report(auth: &str, date: &NaiveDate,
+async fn generate_available_assets_report(auth: &str, date: &Dttm,
                                           pool_str: &str, debug: bool)
       -> ErrStr<()> {
    let root_url = get_env(&format!("{}_URL", auth.to_uppercase()))?;
@@ -68,7 +68,7 @@ mod functional_tests {
    create_testing!("quiz07::c_open");
 
    run!("generate_available_assets_report", {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let _ =
          now(generate_available_assets_report("pivot", &yday,
                                               "btc-eth", true))?;

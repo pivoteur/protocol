@@ -1,9 +1,9 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::UppercaseString,
    utils::get_env
@@ -19,7 +19,7 @@ use libs::{
    }
 };
 
-async fn aggregate(root_url: &str, pool: &Pool, date: NaiveDate, debug: bool)
+async fn aggregate(root_url: &str, pool: &Pool, date: Dttm, debug: bool)
       -> ErrStr<()> {
    let quotes = fetch_quotes(&date).await?;
    let a = &quotes.aliases;
@@ -44,7 +44,7 @@ async fn aggregate(root_url: &str, pool: &Pool, date: NaiveDate, debug: bool)
    Ok(())
 }
 
-fn preamble(pool: &Pool, len: usize, max_date: &NaiveDate, date: &NaiveDate) {
+fn preamble(pool: &Pool, len: usize, max_date: &Dttm, date: &Dttm) {
    let header = pool.pool_name();
    let pool = format!("{header} pivot pool");
 
@@ -70,7 +70,7 @@ struct Args {
    pivot: String,
 
    /// Date to assess the assets, usually $LE_DATE
-   date: NaiveDate,
+   date: Dttm,
 
    /// Show debugging information
    #[arg(short, long)]
@@ -98,6 +98,6 @@ mod functional_tests {
    run!("aggregate", {
       let piv = get_env("PIVOT_URL")?;
       let pool = mk_pool("btc", "eth");
-      let _ = now(aggregate(&piv, &pool, yesterday(), true));
+      let _ = now(aggregate(&piv, &pool, yesterday().into(), true));
    });
 }

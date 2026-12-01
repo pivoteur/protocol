@@ -1,17 +1,15 @@
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_with::{serde_as, DisplayFromStr};
 
 use book::{
    currency::usd::{ USD, mk_usd },
+   date_utils::Dttm,
    num::{ floats::comma_floats::CommaFloat, percentage::Percentage }
 };
 
 use crate::{
    processors::utils::{
-      deserialize_optional_date,
       deserialize_semicolon_list,
-      serialize_optional_date,
       serialize_semicolon_list
    },
    types::{ gains::Gains, util::Id }
@@ -20,11 +18,8 @@ use crate::{
 #[serde_as]
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ClosePivot {
-    #[serde_as(as = "DisplayFromStr")]
-    date: NaiveDate,
-    #[serde(deserialize_with = "deserialize_optional_date")]
-    #[serde(serialize_with = "serialize_optional_date")]
-    opened: Option<NaiveDate>,
+    date: Dttm,
+    opened: Option<Dttm>,
     #[serde(deserialize_with = "deserialize_semicolon_list")]
     #[serde(serialize_with = "serialize_semicolon_list")]
     pivot: Vec<Id>,
@@ -51,7 +46,7 @@ pub struct ClosePivot {
     apr: Percentage,
 }
 
-pub fn mk_close_pivot(dt: &NaiveDate, opened: Option<&NaiveDate>, opens: &[Id],
+pub fn mk_close_pivot(dt: &Dttm, opened: Option<&Dttm>, opens: &[Id],
                       close: Id, tx: &str, from: &str, fqt: &USD, to: &str, 
                       tqt: &USD, trad: f32, vol: &USD, gain_10_percent: f32,
                       new_to_actual: f32, gain: f32, gain_tot: &USD,
@@ -84,7 +79,7 @@ impl Gains for ClosePivot {
    fn gain_usd(&self) -> USD { self.gain_total_usd.clone() }
 }
 
-pub fn transform(old_row: &OldClosePivotRow, opened: &NaiveDate, gain_10: f32)
+pub fn transform(old_row: &OldClosePivotRow, opened: &Dttm, gain_10: f32)
       -> ClosePivot {
    let o = &old_row;
    let tr: f32 = o.trade.into();
@@ -101,7 +96,7 @@ pub fn transform(old_row: &OldClosePivotRow, opened: &NaiveDate, gain_10: f32)
 #[derive(Debug, Deserialize)]
 pub struct OldClosePivotRow {
     #[serde_as(as = "DisplayFromStr")]
-    date: NaiveDate,
+    date: Dttm,
     #[serde(alias = "open")]
     #[serde(deserialize_with = "deserialize_semicolon_list")]
     pivot: Vec<Id>,
@@ -135,6 +130,6 @@ pub struct OldClosePivotRow {
 
 impl OldClosePivotRow {
    pub fn open_pivots_ix(&self) -> Vec<Id> { self.pivot.clone() } 
-   pub fn closed(&self) -> NaiveDate { self.date.clone() }
+   pub fn closed(&self) -> Dttm { self.date.clone() }
 }
 

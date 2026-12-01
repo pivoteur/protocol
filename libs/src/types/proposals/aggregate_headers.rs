@@ -1,17 +1,12 @@
 use std::fmt::Display;
 
-use chrono::NaiveDate;
+use book::{ csv_utils::{ CsvHeader, CsvWriter }, date_utils::Dttm };
 
-use book::csv_utils::{CsvHeader,CsvWriter};
-
-use crate::types::{
-   headers::Header,
-   util::Id
-};
+use crate::types::{ headers::Header, util::Id };
 
 #[derive(Debug, Clone)]
 pub struct AggregateHeader {
-   opened: Vec<NaiveDate>,
+   opened: Vec<Dttm>,
    ids: Vec<Id>,
 }
 
@@ -28,7 +23,7 @@ pub fn add_header_info(v: &Vec<Header>) -> AggregateHeader {
 }
 
 impl AggregateHeader {
-   pub fn opens(&self) -> Vec<NaiveDate> { self.opened.clone() }
+   pub fn opens(&self) -> Vec<Dttm> { self.opened.clone() }
 }
 
 impl CsvHeader for AggregateHeader {

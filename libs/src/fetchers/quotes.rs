@@ -1,7 +1,5 @@
-use chrono::NaiveDate;
-
 use book::{
-   date_utils::parse_date,
+   date_utils::{ Dttm, parse_dttm },
    err_utils::ErrStr,
    list_utils::tail,
    num_utils::parse_num,
@@ -15,11 +13,11 @@ use crate::{ paths::quotes_url, types::quotes::{ Quotes, mk_quotes } };
 // ----- QUOTES -------------------------------------------------------
 
 /// fetch the quotes for date; historical quote-data is reposed in git
-pub async fn fetch_quotes(date: &NaiveDate) -> ErrStr<Quotes> {
+pub async fn fetch_quotes(date: &Dttm) -> ErrStr<Quotes> {
    let lines = fetch_lines(&quotes_url()).await?;
    let body: Vec<String> = tail(&lines);
    fn capitalize(s: &str) -> ErrStr<String> { Ok(s.to_uppercase()) }
-   let table = ingest(parse_date, capitalize, parse_str, &body, ",")?;
+   let table = ingest(parse_dttm, capitalize, parse_str, &body, ",")?;
    if let Some(quotes_row) = row(&table, date) {
       let mut quotes = Vec::new();
       let hdrs = cols(&table);
@@ -48,7 +46,7 @@ mod functional_tests {
    create_testing!("fetchers::quotes");
 
    run!("fetch_quotes", {
-      let qts = now(fetch_quotes(&yesterday()))?;
+      let qts = now(fetch_quotes(&yesterday().into()))?;
       println!("Quotes are:\n{}", qts.as_table().as_csv());
    });
 }
@@ -61,14 +59,14 @@ mod tests {
 
    #[tokio::test]
    async fn test_fetch_quotes_ok() {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let ans = fetch_quotes(&yday).await;
       assert!(ans.is_ok());
    }
 
    #[tokio::test]
    async fn test_fetch_quotes() -> ErrStr<()> {
-      let yday = yesterday();
+      let yday: Dttm = yesterday().into();
       let ans = fetch_quotes(&yday).await?;
       assert!(ans.lookup("BTC")? > 0.0);
       Ok(())

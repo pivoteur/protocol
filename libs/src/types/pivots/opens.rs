@@ -1,9 +1,8 @@
-use chrono::NaiveDate;
-
 use std::collections::HashMap;
 
 use book::{
    csv_utils::{CsvHeader,CsvWriter},
+   date_utils::Dttm,
    err_utils::ErrStr,
    list_utils::filter_map_or,
    tuple_utils::Partition
@@ -65,10 +64,10 @@ impl Pivot {
          -> ErrStr<Option<(Asset, Asset)>> {
       new_assets(quotes, &self.from, &self.to)
    }
-   pub fn update_header(&self, dt: &NaiveDate) -> Header {
-      self.header.update_to(dt)
+   pub fn update_header(&self, dttm: &Dttm) -> Header {
+      self.header.update_to(dttm)
    }
-   pub fn opened(&self) -> NaiveDate { self.header.opened() }
+   pub fn opened(&self) -> Dttm { self.header.opened() }
 }
 
 impl CsvWriter for Pivot {

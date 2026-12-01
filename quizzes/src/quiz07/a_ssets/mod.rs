@@ -1,9 +1,9 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::UppercaseString,
    utils::get_env
@@ -27,7 +27,7 @@ struct Args {
    protocol: UppercaseString,
 
    /// to check availability
-   date: NaiveDate,
+   date: Dttm,
 
    /// minimum pivot amount
    #[arg(short, long, default_value_t = 1000.0)]
@@ -43,7 +43,7 @@ pub async fn runoff_with_args() -> ErrStr<()> {
    list_quotes_and_assets(&args.protocol, args.date, args.min, args.debug).await
 }
 
-async fn list_quotes_and_assets(protocol: &str, date: NaiveDate, 
+async fn list_quotes_and_assets(protocol: &str, date: Dttm, 
                                 _min: f32, debug: bool) -> ErrStr<()> {
    let root_url = get_env(&format!("{protocol}_URL"))?;
    let quotes = fetch_quotes(&date).await?;
@@ -77,7 +77,7 @@ pub mod functional_tests {
    create_testing!("quiz07::a_ssets");
 
    run!("list_quotes_and_assets", {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let _ =
          now(list_quotes_and_assets("PIVOT", yday, 0.0, true));
    });

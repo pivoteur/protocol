@@ -1,15 +1,13 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
-
 use book::{
    csv_utils::CsvWriter,
    currency::usd::USD,
-   date_utils::parse_date,
-   err_utils::{err_or,ErrStr},
+   date_utils::{ Dttm, parse_dttm },
+   err_utils::{ err_or, ErrStr },
    num_utils::parse_commaless,
    parse_utils::parse_str,
-   table_utils::{cols,row,rows,ingest}
+   table_utils::{ cols, row, rows, ingest }
 };
 
 use crate::{
@@ -19,11 +17,11 @@ use crate::{
    types::{
       aliases::Aliases,
       blockchains::Blockchain,
-      comps::{Composition,mk_composition},
-      pivots::opens::{Pivot,pivot_assets},
+      comps::{ Composition, mk_composition },
+      pivots::opens::{ Pivot, pivot_assets },
       pools::Pool,
       quotes::Quotes,
-      tokens::coins::{Coin,mk_coin},
+      tokens::coins::{ Coin, mk_coin },
       util::Token
    }
 };
@@ -36,7 +34,7 @@ pub async fn fetch_assets(root_url: &str, pool: &Pool, aliases: &Aliases,
                           debug: bool) -> ErrStr<Composition> {
    let url = pool_assets_url(root_url, pool);
    let lines = fetch_lines(&url).await?;
-   let table = ingest(parse_date, parse_str, parse_str, &lines, "\t")?;
+   let table = ingest(parse_dttm, parse_str, parse_str, &lines, "\t")?;
    if debug {
       println!("fetchers::assets::pool::fetch_assets:
 	for {pool}, assets table size: {}", table.data.len());
@@ -72,7 +70,7 @@ fn qt_f<'a>(v: &'a Vec<String>, hdrs: &'a HashMap<String, usize>)
    
 fn buidl_asset<'a>(asset_type: &str, amount: &str,
                    q: impl Fn(&'a Token) -> ErrStr<USD>, 
-                   blk: &Blockchain, t: &'a Token, dt: &NaiveDate, debug: bool)
+                   blk: &Blockchain, t: &'a Token, dt: &Dttm, debug: bool)
       -> ErrStr<Coin> {
    let amt = parse_commaless(amount)?;
    let quote = q(t)?;
@@ -145,7 +143,7 @@ pub mod functional_tests {
    });
 
    run!("fetch_available_assets", {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let (url, _) = marshall()?;
       let quotes = now(fetch_quotes(&yday))?;
       let pool = pool_from_str("btc-eth")?;
@@ -195,7 +193,7 @@ mod tests {
    async fn fetchme() -> ErrStr<Composition> {
       let yday = yesterday();
       let (url, _) = marshall()?;
-      let quotes = fetch_quotes(&yday).await?;
+      let quotes = fetch_quotes(&Dttm::from(yday)).await?;
       let pool = pool_from_str("btc-eth")?;
       fetch_available_assets(&url, &quotes, &pool, true).await
    }
@@ -211,7 +209,7 @@ mod tests {
    }  
 
    async fn enfetchme() -> ErrStr<(Composition, Vec<Pivot>)> {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let (url, _) = marshall()?;
       let pool = pool_from_str("btc-eth")?;
       let quotes = fetch_quotes(&yday).await?;

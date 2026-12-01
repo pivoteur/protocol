@@ -1,4 +1,3 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
@@ -7,6 +6,7 @@ use book::{
    cli_utils::generate_banner,
    currency::usd::USD,
    csv_utils::{CsvWriter,CsvHeader},
+   date_utils::Dttm,
    err_utils::ErrStr,
    file_utils::lines_from_file,
    list_utils::filter_map_or,
@@ -43,7 +43,7 @@ fn aggregate_virtual_pivots(virts: &[Pivot], quotes: &Quotes, pool: &Pool)
 
 fn tvls<T:Measurable>(rows: &[T]) -> USD { rows.iter().map(tvl).sum() }
 
-async fn update_virtual_pivots(date: &NaiveDate, path: &str, debug: bool)
+async fn update_virtual_pivots(date: &Dttm, path: &str, debug: bool)
       -> ErrStr<()> {
    debug!("update_virtual_pivots", debug);
    let pool = pivot_pool_from_file(path)?;
@@ -95,10 +95,10 @@ fn tabl<T:CsvWriter + CsvHeader + Measurable>
 /// Computes assets committed to virtual pivots.
 #[derive(Debug, Parser)]
 #[command(name = "virtsz")]
-#[command(version = "2.1.4")]
+#[command(version = "2.2.0")]
 struct Args {
    /// date on which to compute assets committed to virtual pivots
-   date: NaiveDate,
+   date: Dttm,
 
    /// path to pivot pool to analyze, e.g. data/pivots/open/raw/btc-eth.tsv
    path: String,
@@ -150,13 +150,13 @@ mod functional_tests {
 
    run!("update_virtual_pivots", {
       let path = path_to_btc_eth_pivot_pool();
-      let _ = now(update_virtual_pivots(&yesterday(), &path, true));
+      let _ = now(update_virtual_pivots(&yesterday().into(), &path, true));
    });
 
    run!("aggregate_virtual_pivots", {
       let (_, (virts, _)) = now(virts_n_opns())?;
       assert!(!virts.is_empty());
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let qt = now(fetch_quotes(&yday))?;
       let pool = mk_pool("BTC", "ETH");
       let comp = aggregate_virtual_pivots(&virts, &qt, &pool)?;
