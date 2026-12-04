@@ -1,4 +1,4 @@
-=== RAT Diagnostics Log (Wed Dec  2 23:00:41 UTC 2026) ===
+=== RAT Diagnostics Log (Fri Dec  4 02:21:10 UTC 2026) ===
 
 --- [book] All tests passed | 82.88% coverage | 227 passed, 0 failed | lines: 784/946
 
@@ -6,7 +6,7 @@
 
 --- [quizzes] test-flow | All tests passed | 153 passed, 0 failed
 
---- [quizzes] All tests passed | 77.39% coverage | 153 passed, 0 failed | lines: 671/867
+--- [quizzes] All tests passed | 76.12% coverage | 153 passed, 0 failed | lines: 660/867
 
 --- [dapps] itr
 total: 15/15
