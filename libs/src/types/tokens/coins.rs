@@ -1,10 +1,9 @@
 use std::ops::AddAssign;
 
-use chrono::NaiveDate;
-
 use book::{
    csv_utils::{CsvHeader,CsvWriter},
    currency::usd::{USD,mk_usd},
+   date_utils::Dttm,
    err_utils::ErrStr
 };
 
@@ -24,7 +23,7 @@ pub struct Coin {
    token: Token,
    amount: f32,
    quote: USD,
-   pub date: NaiveDate
+   pub date: Dttm
 }
 
 impl AddAssign<f32> for Coin {
@@ -63,7 +62,7 @@ impl Coin {
 }
 
 pub fn mk_coin(k: &(Blockchain, Token), amount: f32,
-                quote: &USD, date: &NaiveDate) -> Coin {
+                quote: &USD, date: &Dttm) -> Coin {
    let (b, t) = k;
    Coin { blockchain: b.clone(),
            token: t.clone(), 

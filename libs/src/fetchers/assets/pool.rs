@@ -1,11 +1,9 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
-
 use book::{
    csv_utils::CsvWriter,
    currency::usd::USD,
-   date_utils::parse_date,
+   date_utils::{ Dttm, parse_dttm },
    err_utils::{err_or,ErrStr},
    num_utils::parse_commaless,
    parse_utils::parse_str,
@@ -36,7 +34,7 @@ pub async fn fetch_assets(root_url: &str, pool: &Pool, aliases: &Aliases,
                           debug: bool) -> ErrStr<Composition> {
    let url = pool_assets_url(root_url, pool);
    let lines = fetch_lines(&url).await?;
-   let table = ingest(parse_date, parse_str, parse_str, &lines, "\t")?;
+   let table = ingest(parse_dttm, parse_str, parse_str, &lines, "\t")?;
    if debug {
       println!("fetchers::assets::pool::fetch_assets:
 	for {pool}, assets table size: {}", table.data.len());
@@ -72,7 +70,7 @@ fn qt_f<'a>(v: &'a Vec<String>, hdrs: &'a HashMap<String, usize>)
    
 fn buidl_asset<'a>(asset_type: &str, amount: &str,
                    q: impl Fn(&'a Token) -> ErrStr<USD>, 
-                   blk: &Blockchain, t: &'a Token, dt: &NaiveDate, debug: bool)
+                   blk: &Blockchain, t: &'a Token, dt: &Dttm, debug: bool)
       -> ErrStr<Coin> {
    let amt = parse_commaless(amount)?;
    let quote = q(t)?;

@@ -1,5 +1,4 @@
-use chrono::NaiveDate;
-use book::{ currency::usd::mk_usd, err_utils::ErrStr };
+use book::{ currency::usd::mk_usd, date_utils::Dttm, err_utils::ErrStr };
 use crate::types::{ tokens::coins::{Coin,mk_coin}, measurable::Measurable };
 use super::assets::Asset;
 
@@ -26,7 +25,7 @@ impl AssetType {
    }
    pub fn ix(&self) -> usize { if self == &FROM { 1 } else { 2 } }
 
-   pub fn committed(&self, asset: &Asset, dt: &NaiveDate) -> ErrStr<Coin> {
+   pub fn committed(&self, asset: &Asset, dt: &Dttm) -> ErrStr<Coin> {
       match &self {
          &FROM =>
             Err("Computing committed amount from a FROM asset!".to_string()),

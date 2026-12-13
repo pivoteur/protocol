@@ -1,13 +1,12 @@
-use chrono::NaiveDate;
-
 use book::{
    debug,
-   date_utils::datef,
+   date_utils::{ Dttm, parse_dttm },
    err_utils::ErrStr,
    file_utils::lines_from_file,
-   string_utils::plural,
-   table_utils::{Table,cols},
-   tuple_utils::{Partition,fst}
+   list_utils::filter_map_or,
+   string_utils::{ plural, s },
+   table_utils::{ Table, cols, col },
+   tuple_utils::{ Partition, fst }
 };
 
 use super::utils::fetch_lines;
@@ -22,21 +21,21 @@ use crate::{
 
 /// Fetch the pivots for pivot pool A+B; open pivots are reposed in git
 pub async fn fetch_pivots(root_url: &str, pool: &Pool, a: &Aliases, debug: bool)
-      -> ErrStr<(Partition<Pivot>, NaiveDate)> {
+      -> ErrStr<(Partition<Pivot>, Dttm)> {
    let url = open_pivot_path(root_url, pool);
    let lines = fetch_lines(&url).await?;
    parse_pivots(pool, lines, a, debug)
 }
 
 pub fn parse_pivots(pool: &Pool, lines: Vec<String>, a: &Aliases, debug: bool)
-      -> ErrStr<(Partition<Pivot>, NaiveDate)> {
+      -> ErrStr<(Partition<Pivot>, Dttm)> {
    debug!("parse_pivots", debug);
    let table = index_table(lines)?;
    log!("{} pivot table", pool);
    log!("total fetched {}", plural(table.data.len(), "pivot"));
    let hdrs = a.enum_headers(cols(&table));
 
-   let max_date = max_diem(&table, hdrs["opened"], &pool, debug)?;
+   let max_date = max_diem(&table, &pool, debug)?;
    let mut acts: Vec<Pivot> = Vec::new();
    let mut pass: Vec<Pivot> = Vec::new();
 
@@ -53,19 +52,19 @@ pub fn parse_pivots(pool: &Pool, lines: Vec<String>, a: &Aliases, debug: bool)
    Ok(((acts, pass), max_date.clone()))
 }
 
-fn max_diem<T>(table: &Table<T, String, String>, ix: usize, pool: &Pool,
-               debug: bool) -> ErrStr<NaiveDate> {
+fn max_diem<T>(table: &Table<T, String, String>, pool: &Pool,
+               debug: bool) -> ErrStr<Dttm> {
    debug!("max_diem", debug);
-   let max_date = table.data
-                       .iter()
-                       .map(|row| datef(&row[ix]))
-                       .max()
+   let mb_dates: Vec<&str> = col(table, &s("opened"))
+                     .ok_or("no 'opened' column for pivots")?;
+   let dates = filter_map_or(parse_dttm, mb_dates)?;
+   let max_date = dates.iter().max()
                        .ok_or(format!("No max date for {pool} pivot pool"))?;
    log!("\tmax_date: {}", max_date);
-   Ok(max_date)
+   Ok(*max_date)
 }
 
-pub type OpenPivotData = (Vec<Pivot>, NaiveDate);
+pub type OpenPivotData = (Vec<Pivot>, Dttm);
 
 /// Filter to only the open pivots for pivot pool A+B
 pub async fn fetch_open_pivots(root_url: &str, pool: &Pool, a: &Aliases,

@@ -1,8 +1,7 @@
-
 #[cfg(not(tarpaulin_include))]
 pub mod test_functions {
-   use chrono::NaiveDate;
    use book::{
+      date_utils::Dttm,
       err_utils::ErrStr,
       file_utils::{ lines_from_file, read_file },
       tuple_utils::Partition,
@@ -23,7 +22,7 @@ pub mod test_functions {
       Ok((root_url, a))
    }
 
-   pub async fn btc_eth_pivots() -> ErrStr<(Partition<Pivot>, NaiveDate)> {
+   pub async fn btc_eth_pivots() -> ErrStr<(Partition<Pivot>, Dttm)> {
       let (root_url, a) = marshall()?;
       let pool = pool_from_str("btc-eth")?;
       fetch_pivots(&root_url, &pool, &a, true).await

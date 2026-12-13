@@ -1,6 +1,5 @@
-use chrono::NaiveDate;
-
 use book::{
+   date_utils::Dttm,
    err_utils::ErrStr, 
    utils::get_env
 };
@@ -23,7 +22,7 @@ use crate::{
 
 // ---- Proposals -------------------------------------------------------
 
-pub async fn process_pools(auth_name: &str, date: &NaiveDate, debug: bool)
+pub async fn process_pools(auth_name: &str, date: &Dttm, debug: bool)
       -> ErrStr<(Vec<Proposal>, Vec<Pool>)> {
    let auth = auth_name.to_uppercase();
    let root_url = get_env(&format!("{auth}_URL"))?;
@@ -32,7 +31,7 @@ pub async fn process_pools(auth_name: &str, date: &NaiveDate, debug: bool)
 }
 
 async fn process_pools0(root_url: &str, pools: &Vec<Pool>,
-                        date: &NaiveDate, debug: bool)
+                        date: &Dttm, debug: bool)
       -> ErrStr<(Vec<Proposal>, Vec<Pool>)> {
    let quotes = fetch_quotes(&date).await?;
    let a = &quotes.aliases;
@@ -61,7 +60,7 @@ type Ix<A> = (A, usize);
 
 fn propose(proposer: impl Fn(Ixs<Pivot>, bool) -> ErrStr<Option<Ix<Propose>>>,
            pool: &Pool, prim: &Token, opens: Vec<Pivot>, closes: Vec<Pivot>,
-           max_date: &NaiveDate, debug: bool) -> ErrStr<Vec<Proposal>> {
+           max_date: &Dttm, debug: bool) -> ErrStr<Vec<Proposal>> {
    let next_close = next_close_id(&closes);
    let len = &opens.len();
    let (lefts, rights) = partition_on(prim, opens);

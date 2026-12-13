@@ -1,10 +1,9 @@
 use std::cmp::Reverse;
 
-use chrono::NaiveDate;
-
 use book::{
    csv_utils::{CsvHeader, CsvWriter, mk_blank},
    currency::usd::USD,
+   date_utils::Dttm,
    types::indexed::mk_idx_offset
 };
 
@@ -45,7 +44,7 @@ fn print_tsv_row<T: CsvWriter + CsvHeader>(printer: impl Fn(&String) -> (),
 pub struct Proposal {
    pool: String,
    opens: usize,
-   max_date: NaiveDate,
+   max_date: Dttm,
    proposal: Propose,
 }
 
@@ -53,7 +52,7 @@ impl Proposal {
    fn gain_usd(&self) -> USD { self.proposal.gain_usd() }
 }
 
-pub fn mk_proposal(pool: &Pool, dt: &NaiveDate, opens: usize, p: Propose)
+pub fn mk_proposal(pool: &Pool, dt: &Dttm, opens: usize, p: Propose)
        -> Proposal {
    Proposal { pool: pool.pool_name(), opens, max_date: dt.clone(), proposal: p }
 }

@@ -1,20 +1,20 @@
 /// utilities around pivot-computations or with sets of pivots
 
-use chrono::{ NaiveDate, Days };
+use chrono::TimeDelta;
 
-use book::{ err_utils::ErrStr, string_utils::s };
+use book::{ date_utils::Dttm, err_utils::ErrStr, string_utils::s };
 
 use crate::types::{ measurable::{ Measurable, size }, pivots::opens::Pivot };
 
-pub type DurDate = (f32, NaiveDate);
+pub type DurDate = (f32, Dttm);
 
 /// Computes both 
 /// * the weighted_day, which is the opening date of several open pivots
 ///   (broken apart into `dates` and `principal`); and,
 /// * the duration from that `weighted_day` to now, the `close_date`.
 
-pub fn weighted_days<M: Measurable>(dates: &[NaiveDate], principal: &[M],
-                     close_date: &NaiveDate) -> ErrStr<DurDate> {
+pub fn weighted_days<M: Measurable>(dates: &[Dttm], principal: &[M],
+                     close_date: &Dttm) -> ErrStr<DurDate> {
    let sunshine = durations_on_dates(dates)?;
    let (start_date, days) = &sunshine;
    let weights: Vec<f32> =
@@ -24,15 +24,15 @@ pub fn weighted_days<M: Measurable>(dates: &[NaiveDate], principal: &[M],
           .collect();
    let wt: f32 = weights.iter().sum();
    let wt_days = wt / size(principal);
-   let ave_dt = *start_date + Days::new((wt_days - 1.0) as u64);
+   let ave_dt = *start_date + TimeDelta::days((wt_days - 1.0) as i64);
    let dur = *close_date - ave_dt;
    let duration = dur.num_days() as f32;
    Ok((duration, ave_dt))
 }
 
-pub fn weighted_date(pivots: &[Pivot], close_date: &NaiveDate)
+pub fn weighted_date(pivots: &[Pivot], close_date: &Dttm)
       -> ErrStr<DurDate> {
-   let (dates, gains): (Vec<NaiveDate>, Vec<f32>) =
+   let (dates, gains): (Vec<Dttm>, Vec<f32>) =
       pivots.into_iter()
             .map(|p| (p.opened(), p.sz() * 1.1))
             .unzip();
@@ -41,7 +41,7 @@ pub fn weighted_date(pivots: &[Pivot], close_date: &NaiveDate)
 
 type Rays<T> = (T, Vec<f32>);
 
-fn durations_on_dates(dates: &[NaiveDate]) -> ErrStr<Rays<NaiveDate>> {
+fn durations_on_dates(dates: &[Dttm]) -> ErrStr<Rays<Dttm>> {
    if let Some(start_date) = dates.iter().min().cloned() {
       Ok((start_date, dates.iter()
              .map(|&d| ((d-start_date).num_days() + 1) as f32)
@@ -58,14 +58,14 @@ fn durations_on_dates(dates: &[NaiveDate]) -> ErrStr<Rays<NaiveDate>> {
 mod tests {
    use super::*;
    use book::{
-      date_utils::{ parse_date, today },
+      date_utils::{ parse_dttm, today },
       list_utils::filter_map_or
    };
    use crate::types::assets::assets::sample_assets::btc_asset;
 
-   fn dates() -> ErrStr<Vec<NaiveDate>> {
+   fn dates() -> ErrStr<Vec<Dttm>> {
       let dates_strs = vec!["2025-05-06", "1976-07-04", "2026-07-14"];
-      filter_map_or(parse_date, dates_strs)
+      filter_map_or(parse_dttm, dates_strs)
    }
 
    #[test] fn fail_no_durations_no_dates() {

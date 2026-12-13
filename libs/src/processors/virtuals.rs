@@ -165,7 +165,7 @@ mod counter_offerer {
       let roi0 = gain / new_origin;
       let roi = mk_percentage(roi0);
       let duration = call.close_date
-                         .signed_duration_since(call.opened)
+                         .signed_duration_since(*call.opened)
                          .num_days() as f32;
       let apr = mk_percentage(roi0 * 365.0 / duration);
       let c = call.clone();
