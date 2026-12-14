@@ -168,9 +168,11 @@ s("opened	open	close	tx_id	updated	from	from_blockchain	amount1	virtual	quote1	v
 2026-02-21	41	0	https://snowtrace.io/tx/0x77fe7489ccb408e103e86f12bdfa1fbf0dc4476912a7a0bff6ad4b12b32e55c1	n/a	BTC	Avalanche	0	0.0074	$107858.00	$798.15	0.0081400005	ETH	Avalanche	0.2559	0	$3715.49	$950.79")
    }
 
+   pub fn btc_eth_rows() -> Vec<String> {
+      btc_eth_raw().split("\n").map(s).collect()
+   }
    pub fn btc_eth() -> ErrStr<(IxTable, HashMap<String, usize>)> {
-      let lines: Vec<String> = btc_eth_raw().split("\n").map(s).collect();
-      let table = index_table(lines)?;
+      let table = index_table(btc_eth_rows())?;
       let ix = aliases().enum_headers(cols(&table));
       Ok((table, ix))
    }
