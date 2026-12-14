@@ -107,20 +107,18 @@ mod tests {
    use crate::fetchers::test_helpers::test_functions::marshall;
    use book::date_utils::yesterday;
 
-   #[tokio::test]
-   async fn fail_process_pools() {
+   #[tokio::test] async fn fail_process_pools() {
       let ans = process_pools("asdf", &yesterday().into(), true).await;
       assert!(ans.is_err());
    }
 
-   #[tokio::test]
-   async fn test_process_pools_ok() {
+   #[tokio::test] async fn test_process_pools_ok() {
       let ans = process_pools("pivot", &yesterday().into(), true).await;
       assert!(ans.is_ok());
    }
 
-   #[tokio::test]
-   async fn test_process_pools_all_pools_considered() -> ErrStr<()> {
+   #[tokio::test] async fn test_process_pools_all_pools_considered()
+         -> ErrStr<()> {
       let (root_url, _aliases) = marshall()?;
       let pools = fetch_pool_names(&root_url).await?;
       let (calls, neins) =
@@ -132,4 +130,3 @@ mod tests {
       Ok(())
    }
 }
-

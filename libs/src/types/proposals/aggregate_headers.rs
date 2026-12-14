@@ -7,7 +7,7 @@ use crate::types::{ headers::Header, util::Id };
 #[derive(Debug, Clone)]
 pub struct AggregateHeader {
    opened: Vec<Dttm>,
-   ids: Vec<Id>,
+   ids: Vec<Id>
 }
 
 // ----- CONSTRUCTOR ---------------------------------------------------------
