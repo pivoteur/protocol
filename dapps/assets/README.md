@@ -8,6 +8,7 @@ Snapshot of the protocol's TVLs.
 
 ## History
 
+* 1.2.0, 2026-11-30: Dttm-type for dates
 * 1.1.0, 2026-11-01: revised revision numbering; blockchain enum uses strum
 * 1.10, 2026-07-29: library-upgrade
 * 1.09, 2026-07-05: Use CLAP to parse arguments and provide usage-documentation

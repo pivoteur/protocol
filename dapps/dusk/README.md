@@ -19,6 +19,7 @@ where:
 
 ## Revisions
 
+* 2.1.0, 2026-11-30: Dttm-type used for dates
 * 2.0.10, 2026-11-01: Recomputing `gains_usd`; blockchain enum uses strum
 * 2.0.9, 2026-10-07: new revision numbering; assets-from-coins-approach
 * 2.08, 2026-08-02: computing, reporting, and sorting by USD-gains

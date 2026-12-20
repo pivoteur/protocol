@@ -1,9 +1,9 @@
-use chrono::NaiveDate;
 use clap::{ Parser, CommandFactory };
 
 use book:: {
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::UppercaseString
 };
@@ -15,13 +15,13 @@ use pools_impl::print_pools_as_js;
 /// pools prints a Javascript object of pool assets.
 #[derive(Debug, Parser)]
 #[command(name = "pools")]
-#[command(version = "2.0.6")]
+#[command(version = "2.1.0")]
 struct Args {
    /// Protocol to analyze active pivot pools, e.g.: PIVOT
    protocol: UppercaseString,
 
    /// Date to compute active pivot pools, e.g.: $LE_DATE
-   date: NaiveDate
+   date: Dttm
 }
 
 #[cfg(not(tarpaulin_include))]
@@ -33,9 +33,8 @@ pub async fn runoff_with_args() -> ErrStr<()> {
 }
 
 mod pools_impl {
-   use chrono::NaiveDate;
-   
    use book::{
+      date_utils::Dttm,
       err_utils::ErrStr,
       file_utils::{dirs_files,file_names},
       list_utils::filter_map_or,
@@ -44,7 +43,7 @@ mod pools_impl {
    };
    use libs::{ paths::pivot_pool_from_file, types::pools::Pool };
 
-   pub async fn print_pools_as_js(auth: &str, date: &NaiveDate) -> ErrStr<()> {
+   pub async fn print_pools_as_js(auth: &str, date: &Dttm) -> ErrStr<()> {
       let a = pools(auth).await?;
       let js = to_js(date, a);
       println!("{js}\n");
@@ -60,7 +59,7 @@ mod pools_impl {
       filter_map_or(str2strf(&pivot_pool_from_file), opens)
    }
    
-   fn to_js(dt: &NaiveDate, pools: Vec<Pool>) -> String {
+   fn to_js(dt: &Dttm, pools: Vec<Pool>) -> String {
       fn pool2pool(p: Pool) -> String {
          let (a, b) = p.as_tuple();
          format!("[ '{a}', '{b}' ]")
@@ -89,11 +88,11 @@ mod tests {
    use pools_impl::pools;
 
    #[tokio::test] async fn fail_print_pools_as_js() {
-      assert!(print_pools_as_js("asdf", &yesterday()).await.is_err());
+      assert!(print_pools_as_js("asdf", &yesterday().into()).await.is_err());
    }
 
    #[tokio::test] async fn test_print_pools_as_js_ok() {
-      assert!(print_pools_as_js("pivot", &yesterday()).await.is_ok());
+      assert!(print_pools_as_js("pivot", &yesterday().into()).await.is_ok());
    }
 
    #[tokio::test] async fn test_pools_has_btc_eth() -> ErrStr<()> {
@@ -119,7 +118,7 @@ pub mod functional_tests {
    create_testing!("quiz10::c_local_pools");
 
    run!("print_pools_as_js", {
-      let _ = now(print_pools_as_js("pivot", &yesterday()));
+      let _ = now(print_pools_as_js("pivot", &yesterday().into()));
    });
 }
 

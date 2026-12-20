@@ -1,9 +1,9 @@
-use chrono::NaiveDate;
 use serde::{Serialize, Deserialize};
 use serde_with::{serde_as, DisplayFromStr};
 
 use book::{
    currency::usd::USD,
+   date_utils::Dttm,
    err_utils::{ErrStr,err_or},
    num::percentage::Percentage
 };
@@ -28,16 +28,13 @@ pub struct Call {
     #[serde_as(as = "DisplayFromStr")]
     pub pool: Pool,
     pub open_pivots: usize,
-    #[serde_as(as = "DisplayFromStr")]
-    pub last_pivot_on_dt: NaiveDate,
-    #[serde_as(as = "DisplayFromStr")]
-    pub opened: NaiveDate,
+    pub last_pivot_on_dt: Dttm,
+    pub opened: Dttm,
     #[serde(deserialize_with = "deserialize_semicolon_list")]
     #[serde(serialize_with = "serialize_semicolon_list")]
     pub ids: Vec<usize>,
     pub close_id: usize,
-    #[serde_as(as = "DisplayFromStr")]
-    pub close_date: NaiveDate,
+    pub close_date: Dttm,
     #[serde(rename = "from")] // Re-maps the reserved Rust keyword safely
     pub from_token: String,
     #[serde_as(as = "DisplayFromStr")]

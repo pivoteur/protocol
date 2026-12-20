@@ -1,9 +1,9 @@
-use chrono::NaiveDate;
-
 use std::collections::HashMap;
 
 use book::{
+   debug,
    csv_utils::{CsvHeader,CsvWriter},
+   date_utils::Dttm,
    err_utils::ErrStr,
    list_utils::filter_map_or,
    tuple_utils::Partition
@@ -13,12 +13,12 @@ use crate::{
    collections::assets::{ Assets, from_coins },
    types::{
       assets::{
-         assets::{Asset,parse_asset,gain_10_percent,trade},
+         assets::{ Asset, parse_asset, gain_10_percent, trade },
          assets::recompute_assets as new_assets,
-         asset_types::AssetType::{FROM,TO}
+         asset_types::AssetType::{ FROM, TO }
       },
       blockchains::Blockchain,
-      headers::{Header, next_close_id as closer, parse_header},
+      headers::{ Header, next_close_id as closer, parse_header },
       measurable::Measurable,
       proposals::prop_assets::PropAsset,
       quotes::Quotes,
@@ -58,17 +58,18 @@ impl Pivot {
    pub fn active(&self) -> bool { !self.closed() }
    pub fn is_updated(&self) -> bool { self.header.is_updated() }
    pub fn index(&self) -> usize { self.header.ix() }
-   pub fn trade(&self, qts: &Quotes) -> ErrStr<Option<(PropAsset, PropAsset)>> {
-      trade(qts, &self.from, &self.to)
+   pub fn trade(&self, qts: &Quotes, debug: bool)
+         -> ErrStr<Option<(PropAsset, PropAsset)>> {
+      trade(qts, &self.from, &self.to, debug)
    }
    pub fn recompute_assets(&self, quotes: &Quotes)
          -> ErrStr<Option<(Asset, Asset)>> {
       new_assets(quotes, &self.from, &self.to)
    }
-   pub fn update_header(&self, dt: &NaiveDate) -> Header {
-      self.header.update_to(dt)
+   pub fn update_header(&self, dttm: &Dttm) -> Header {
+      self.header.update_to(dttm)
    }
-   pub fn opened(&self) -> NaiveDate { self.header.opened() }
+   pub fn opened(&self) -> Dttm { self.header.opened() }
 }
 
 impl CsvWriter for Pivot {
@@ -113,8 +114,11 @@ pub fn headers(pivs: &Vec<Pivot>) -> Vec<Header> {
    pivs.into_iter().map(|p| p.header.clone()).collect()
 }
 
-pub fn froms(pivs: &Vec<Pivot>) -> Vec<Asset> {
-   pivs.into_iter().map(|p| p.from.clone()).collect()
+pub fn froms(pivs: &Vec<Pivot>, debug: bool) -> Vec<Asset> {
+   debug!("froms", debug);
+   let ans: Vec<Asset> = pivs.into_iter().map(|p| p.from.clone()).collect();
+   log!("Number of sources for the proposed close-pivot: {}", ans.len());
+   ans
 }
 
 // ----- GROUPING  -------------------------------------------------------
@@ -142,6 +146,7 @@ pub mod test_data {
    use book::{
       currency::usd::mk_usd,
       list_utils::filter_map_or,
+      num::estimate::{ Estimate, mk_estimate },
       string_utils::s,
       table_utils::cols
    };
@@ -169,9 +174,16 @@ s("opened	open	close	tx_id	updated	from	from_blockchain	amount1	virtual	quote1	v
 2026-02-21	41	0	https://snowtrace.io/tx/0x77fe7489ccb408e103e86f12bdfa1fbf0dc4476912a7a0bff6ad4b12b32e55c1	n/a	BTC	Avalanche	0	0.0074	$107858.00	$798.15	0.0081400005	ETH	Avalanche	0.2559	0	$3715.49	$950.79")
    }
 
+   pub fn btc_committed() -> Estimate { mk_estimate(0.14587) }
+   pub fn eth_committed() -> Estimate { mk_estimate(0.93) }
+   pub fn open_btc_ixn() -> Vec<Id> { vec![52] }
+   pub fn open_eth_ixn() -> Vec<Id> { vec![17, 28, 41] }
+
+   pub fn btc_eth_rows() -> Vec<String> {
+      btc_eth_raw().split("\n").map(s).collect()
+   }
    pub fn btc_eth() -> ErrStr<(IxTable, HashMap<String, usize>)> {
-      let lines: Vec<String> = btc_eth_raw().split("\n").map(s).collect();
-      let table = index_table(lines)?;
+      let table = index_table(btc_eth_rows())?;
       let ix = aliases().enum_headers(cols(&table));
       Ok((table, ix))
    }

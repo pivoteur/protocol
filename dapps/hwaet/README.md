@@ -17,6 +17,7 @@ where:
 
 ## Revision history
 
+* 1.1.0, 2026-11-30: Dttm-type for dates
 * 1.0.10, 2026-11-01: Blockchain enum now uses strum
 * 1.0.9, 2026-09-24: revised revision numbering; improved asset-management
 error-handling

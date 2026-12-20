@@ -8,6 +8,7 @@ Show assets committed to virtual pivots.
 
 ## Revisions
 
+* 2.2.0, 2026-11-30: Dttm-type used for dates
 * 2.1.4, 2026-11-01: blockchain enum uses strum
 * 2.1.3, 2026-10-07: incremental improvement: assets::from_coins
 * 2.1.2, 2026-10-05: using new libs::collections::assets::as_composition

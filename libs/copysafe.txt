@@ -1,0 +1,26 @@
+https://x.com/suraj_sharma14/status/2133117425579130948
+
+Suraj Sharma
+
+@suraj_sharma14
+·
+20h
+
+your vibe coded app can get sued for $100K before it makes a single sale
+
+- no age check at signup. the first 12 year old who joins is a COPPA violation, $53K+ each
+- fonts loading from Google's servers. a Munich court made a site pay €100 to one visitor for leaking their IP
+- session replay on by default, recording every keystroke. in California lawyers are suing that as wiretapping, $5,000 per session
+- your "we launched" email has no unsubscribe link or postal address. up to $53K per email
+- renewal terms not shown next to your Stripe button. in California every renewal can count as a gift you have to refund
+- no $6 DMCA agent registered. every stolen image a user uploads is on you, up to $150K each
+
+notice the word: per.
+per visitor. per session. per email.
+that's how 0 sales turns into $100K.
+
+paste this into Claude Code or Cursor before you launch 👇
+
+"audit this codebase for these 6 legal risks: missing age gate at signup (COPPA), Google Fonts loaded from Google servers instead of self-hosted (GDPR), session replay recording inputs without consent (CIPA), marketing emails missing an unsubscribe link and postal address (CAN-SPAM), subscription renewal terms not shown next to the checkout button (California auto-renewal law) and no registered DMCA agent for user uploads. for each one, show me where it exists in my code and how to fix it."
+
+thank me later.

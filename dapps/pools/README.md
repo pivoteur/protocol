@@ -22,6 +22,7 @@ Protocol](../../quizzes/src/quiz10/b_pools/imgs/01-pools.png)
 
 # Revision History
 
+* 2.1.0, 2026-11-30: Dttm-type to represent dates
 * 2.0.6, 2026-11-01: revised revision numbering; blockchain enum uses strum
 * 2.05, 2026-08-05: reinstated dapp, removing burden of pool-discovery from 
 `hwaet`

@@ -1,6 +1,10 @@
-use chrono::NaiveDate;
-use book::{ currency::usd::mk_usd, err_utils::ErrStr };
-use crate::types::{ tokens::coins::{Coin,mk_coin}, measurable::Measurable };
+use book::{
+   currency::usd::mk_usd,
+   date_utils::Dttm,
+   err_utils::ErrStr,
+   string_utils::s
+};
+use crate::types::{ tokens::coins::{ Coin, mk_coin }, measurable::Measurable };
 use super::assets::Asset;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -15,40 +19,30 @@ impl AssetType {
          TO => slice2vec(&["to","to_blockchain","net","blah!","quote2"])
       }
    }
-   pub fn kind(&self) -> String {
-      match self {
-         AssetType::FROM => "from".to_string(),
-         AssetType::TO => "to".to_string()
-      }
-   }
+   pub fn kind(&self) -> String { s(match self { FROM => "from", TO => "to" }) }
    pub fn headers(&self) -> String {
-      (if self == &FROM { "amount1,virtual" } else { "net,ersatz"}).to_string()
+      s(if self == &FROM { "amount1,virtual" } else { "net,ersatz"})
    }
    pub fn ix(&self) -> usize { if self == &FROM { 1 } else { 2 } }
 
-   pub fn committed(&self, asset: &Asset, dt: &NaiveDate) -> ErrStr<Coin> {
+   pub fn committed(&self, asset: &Asset, dttm: &Dttm) -> ErrStr<Coin> {
       match &self {
          &FROM =>
-            Err("Computing committed amount from a FROM asset!".to_string()),
+            Err(s("Computing committed amount from a FROM asset!")),
          &TO => {
             let blockchain = asset.blockchain();
             let token = asset.token();
             let src = &(blockchain, token);
-            Ok(mk_coin(src, asset.sz(), &mk_usd(asset.aug()), dt))
+            Ok(mk_coin(src, asset.sz(), &mk_usd(asset.aug()), dttm))
          }
       }
    }
 }
 
 fn slice2vec(ss: &[&str]) -> Vec<String> {
-   let mut vec: Vec<String> = Vec::new();
-   for s in ss {
-      vec.push(s.to_string());
-   }
-   vec
+   ss.into_iter().map(|s| s.to_string()).collect()
 }
 
 pub fn kinderize(k: &AssetType, s: &[&str]) -> Vec<String> {
-   s.iter().map(|elt| format!("{}{}", k.kind(), elt)).collect()
+   s.iter().map(|elt| format!("{}{elt}", k.kind())).collect()
 }
-

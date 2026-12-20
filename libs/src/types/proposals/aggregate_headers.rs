@@ -1,34 +1,27 @@
 use std::fmt::Display;
 
-use chrono::NaiveDate;
+use book::{ debug, csv_utils::{ CsvHeader, CsvWriter }, date_utils::Dttm };
 
-use book::csv_utils::{CsvHeader,CsvWriter};
-
-use crate::types::{
-   headers::Header,
-   util::Id
-};
+use crate::types::{ headers::Header, util::Id };
 
 #[derive(Debug, Clone)]
 pub struct AggregateHeader {
-   opened: Vec<NaiveDate>,
-   ids: Vec<Id>,
+   opened: Vec<Dttm>,
+   ids: Vec<Id>
 }
 
 // ----- CONSTRUCTOR ---------------------------------------------------------
 
-pub fn add_header_info(v: &Vec<Header>) -> AggregateHeader {
-   let mut opened = Vec::new();
-   let mut ids = Vec::new();
-   for h in v {
-      opened.push(h.opened());
-      ids.push(h.ix());
-   }
-   AggregateHeader { opened, ids }
+pub fn add_header_info(v: &[Header], debug: bool) -> AggregateHeader {
+   debug!("add_header_info", debug);
+   let (opened, ids) = v.iter().map(|h| (h.opened(), h.ix())).unzip();
+   let ans = AggregateHeader { opened, ids };
+   log!("AggegrateHeader is {}", format!("{ans:?}"));
+   ans
 }
 
 impl AggregateHeader {
-   pub fn opens(&self) -> Vec<NaiveDate> { self.opened.clone() }
+   pub fn opens(&self) -> Vec<Dttm> { self.opened.clone() }
 }
 
 impl CsvHeader for AggregateHeader {

@@ -1,10 +1,10 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    debug,
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    num::floats::safe_floats::mk_safe_float,
    string_utils::UppercaseString,
@@ -22,7 +22,7 @@ use libs::{
 };
 
 async fn health_computer(f: impl Fn(&mut Assets, &Coin) -> ErrStr<()>,
-                         root_url: &str, date: &NaiveDate, debug: bool) 
+                         root_url: &str, date: &Dttm, debug: bool) 
       -> ErrStr<Vec<Composition>> {
    debug!("health_computer", debug);
    log!("Computing pivot pool health");
@@ -38,7 +38,7 @@ async fn health_computer(f: impl Fn(&mut Assets, &Coin) -> ErrStr<()>,
    Ok(ans)
 }
 
-async fn compute_health(root_url: &str, date: &NaiveDate, debug: bool)
+async fn compute_health(root_url: &str, date: &Dttm, debug: bool)
       -> ErrStr<Vec<Composition>> {
    health_computer(subtractor, root_url, date, debug).await
 }
@@ -48,7 +48,7 @@ fn composition_as_js_health_row(c: &Composition) -> String {
            c.pool_name(), c.tvl())
 }
 
-fn report_health(dt: NaiveDate, v: Vec<Composition>) -> ErrStr<()> {
+fn report_health(dt: Dttm, v: Vec<Composition>) -> ErrStr<()> {
    let pools: Vec<String> =
       v.iter().map(composition_as_js_health_row).collect();
    println!("const poolHealth = {{");
@@ -63,13 +63,13 @@ fn report_health(dt: NaiveDate, v: Vec<Composition>) -> ErrStr<()> {
 /// prints the current available assets for all pivot pools: a health-check.
 #[derive(Debug, Parser)]
 #[command(name = "hwaet")]
-#[command(version = "1.0.10")]
+#[command(version = "1.2.0")]
 struct Args {
    /// protocol to run the health-check on, e.g.: PIVOT
    protocol: UppercaseString,
 
    /// date on which the health-check data is checked, e.g.: $LE_DATE
-   date: NaiveDate,
+   date: Dttm,
 
    /// print debugging-information
    #[arg(short, long)]
@@ -104,7 +104,7 @@ mod functional_tests {
    create_testing!("quiz07::d_health");
 
    run!("compute_health", " (using mock subtractor)", {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let (root_url, _) = marshall()?;
       let comps = now(health_computer(s, &root_url, &yday, true))?;
       report_health(yday, comps)?;
@@ -126,7 +126,8 @@ mod tests {
    #[tokio::test]
    async fn test_compute_health_ok_mock_subtractor() -> ErrStr<()> {
       let (url, _) = marshall()?;
-      assert!(health_computer(s, &url, &yesterday(), false).await.is_ok());
+      let hc = health_computer(s, &url, &yesterday().into(), false).await;
+      assert!(hc.is_ok());
       Ok(())
    }
 
@@ -134,7 +135,7 @@ mod tests {
    async fn test_compute_health_all_pools_with_debug_mock_subtractor()
          -> ErrStr<()> {
       let (root_url, _) = marshall()?;
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let npools = fetch_pool_names(&root_url).await?;
       let pool_names: HashSet<String> =
          npools.iter().map(Pool::pool_name).collect();
@@ -150,4 +151,3 @@ mod tests {
       Ok(())
    }
 }
-

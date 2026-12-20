@@ -1,11 +1,11 @@
 use std::collections::HashMap;
-
 use chrono::NaiveDate;
 use serde::{ Serialize, Deserialize };
 
 use book::{
    currency::usd::mk_usd,
    csv_utils::{CsvHeader,CsvWriter},
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::s,
    table_utils::{Table,from_map}
@@ -20,7 +20,7 @@ use super::{
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Quotes {
-   pub date: NaiveDate,
+   pub date: Dttm,
    quotes: HashMap<Token, f32>,
    #[serde(skip, default = "aliases")]
    pub aliases: Aliases
@@ -39,7 +39,8 @@ impl CsvWriter for Quotes {
          self.quotes.values()
                     .map(|quote| format!("{}", mk_usd(*quote)))
                     .collect();
-      format!("{},{}", self.date, vals.join(","))
+      let dt: NaiveDate = self.date.into_inner().into();
+      format!("{dt},{}", vals.join(","))
    }
 }
 
@@ -51,7 +52,7 @@ impl CsvHeader for Quotes {
    }
 }
 
-pub fn mk_quotes(dt: &NaiveDate, qts: &[(&str, f32)]) -> Quotes {
+pub fn mk_quotes(dt: &Dttm, qts: &[(&str, f32)]) -> Quotes {
    let a = aliases();
    let quotes: HashMap<Token, f32> =
       qts.into_iter().map(|(k,v)| (a.alias(k), *v)).collect();
@@ -87,7 +88,7 @@ pub mod sample_data {
    pub fn sample_quotes_maker(q: &[(&str, f32)]) -> Quotes {
       let quotes: Vec<(&str, f32)> =
          once(("USDC", 1.0)).chain(q.into_iter().cloned()).collect();
-      mk_quotes(&yesterday(), &quotes)
+      mk_quotes(&yesterday().into(), &quotes)
    }
 
    pub fn sample_btc_eth_quotes() -> Quotes {

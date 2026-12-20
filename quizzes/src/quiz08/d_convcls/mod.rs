@@ -22,7 +22,7 @@ use libs::{
 /// convcls computes the 10% gains from the open pivot table.
 #[derive(Debug, Parser)]
 #[command(name = "convcls")]
-#[command(version = "1.0.9")]
+#[command(version = "1.1.1")]
 struct Args {
    /// Path to the open pivots table
    opens: String,
@@ -39,15 +39,16 @@ pub fn runoff_with_args() -> ErrStr<()> {
    let args = parse_args_add_banner!(Args);
    let closes = &args.closes;
    let a = aliases();
-   let (opens, _mx_dt) = read_pivots(&args.opens, &a, args.debug)?;
-   with_pivots(&opens, closes)
+   let debug = args.debug;
+   let (opens, _mx_dt) = read_pivots(&args.opens, &a, debug)?;
+   with_pivots(&opens, closes, debug)
 }
 
-fn with_pivots(opens: &[Pivot], closes: &str) -> ErrStr<()> {
+fn with_pivots(opens: &[Pivot], closes: &str, debug: bool) -> ErrStr<()> {
    let close_file = err_or(File::open(closes),
               &format!("Cannot open old close pivot table: {closes}"))?;
    let mut close_rdr = process_old_close_pivots(&close_file)?;
-   let closes = new_close_pivots(&opens, &mut close_rdr)?;
+   let closes = new_close_pivots(&opens, &mut close_rdr, debug)?;
    let table = as_tsv(&closes, true)?;
    println!("{table}");
    Ok(())
@@ -69,7 +70,7 @@ mod functional_tests {
          -> ErrStr<()> {
       fn file(f: &str) -> String { format!("data/sample_{f}_pivots.tsv") }
       let open_pivots = read_sample_open_pivots(&file(opn), name)?;
-      with_pivots(&open_pivots, &file(cls))
+      with_pivots(&open_pivots, &file(cls), true)
    }
 
    run!("new_avax_undead_close_pivot_table", {
@@ -122,7 +123,7 @@ mod tests {
       let old_closes =
          read_file("data/sample_old_close_avax_undead_pivots.tsv")?;
       let mut closes = process_old_close_pivots(old_closes.as_bytes())?;
-      let new_closes = new_close_pivots(&opens, &mut closes)?;
+      let new_closes = new_close_pivots(&opens, &mut closes, true)?;
       assert_eq!(4, new_closes.len(), "There should be 2 new close pivots");
       let gain_est = mk_estimate(3.85);
       gain_est.is(new_closes[0].gain())

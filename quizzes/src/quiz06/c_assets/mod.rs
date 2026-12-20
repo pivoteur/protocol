@@ -1,4 +1,3 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use std::collections::HashMap;
@@ -7,6 +6,7 @@ use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
    currency::usd::{USD,mk_usd},
+   date_utils::Dttm,
    err_utils::ErrStr,
    num_utils::parse_num,
    string_utils::{ UppercaseString, s },
@@ -24,7 +24,7 @@ use libs::{
    types::{ quotes::Quotes, util::{Token, TVLs} }
 };
 
-async fn compute_assets(auth: &str, dt: &NaiveDate) -> ErrStr<Vec<USD>> {
+async fn compute_assets(auth: &str, dt: &Dttm) -> ErrStr<Vec<USD>> {
    let root_url = get_env(&format!("{}_URL", auth.to_uppercase()))?;
    let qts = fetch_quotes(&dt).await?;
    let wlts = fetch_wallets(&root_url).await?;
@@ -72,12 +72,12 @@ fn amt(wallets: &IxTable) -> impl Fn(&(Token, USD)) -> Option<(Token, f32)> {
    }
 }
 
-fn output_line(dt: &NaiveDate, row: &Vec<USD>) -> String {
+fn output_line(dt: &Dttm, row: &Vec<USD>) -> String {
    let dollaz: Vec<String> = row.into_iter().map(|d| format!("{d}")).collect();
    format!("{dt},{}", dollaz.join(","))
 }
 
-async fn print_assets(auth: &str, date: &NaiveDate) -> ErrStr<()> {
+async fn print_assets(auth: &str, date: &Dttm) -> ErrStr<()> {
    let tvls = compute_assets(auth, &date).await?;
    let row = output_line(&date, &tvls);
    println!("{row}\n");
@@ -87,13 +87,13 @@ async fn print_assets(auth: &str, date: &NaiveDate) -> ErrStr<()> {
 /// Prints the assets of the protocol, giving the TVL
 #[derive(Debug, Parser)]
 #[command(name = "assets")]
-#[command(version = "1.1.0")]
+#[command(version = "1.2.0")]
 struct Args {
    /// The protocol to compute TVL, e.g.: PIVOT
    protocol: UppercaseString,
 
    /// The date to compute the TVL, e.g.: $LE_DATE
-   date: NaiveDate,
+   date: Dttm,
 
    /// print debugging information
    #[arg(short, long)]
@@ -118,7 +118,7 @@ mod functional_tests {
    create_testing!("quiz06::c_assets");
 
    run!("compute_assets", {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       println!("\tasset row is:\n");
       let _ = now(print_assets("pivot", &yday));
    });
@@ -133,13 +133,13 @@ mod tests {
    use libs::{ tables::index_table, types::quotes::mk_quotes };
 
    #[tokio::test] async fn test_compute_assets_ok() {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let ans = compute_assets("pivot", &yday).await;
       assert!(ans.is_ok());
    }
 
    #[tokio::test] async fn fail_compute_assets() {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let ans = compute_assets("adsff", &yday).await;
       assert!(ans.is_err());
    }
@@ -170,7 +170,7 @@ ETH+UNDEAD	0.0	5	6250000";
                 .map(String::as_str)
                 .zip(prices().into_iter())
                 .collect();
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       mk_quotes(&yday, &qts)
    }
 

@@ -1,9 +1,9 @@
-use chrono::NaiveDate;
 use clap::Parser;
 
 use book::{
    parse_args_add_banner,
    cli_utils::generate_banner,
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::UppercaseString
 };
@@ -15,7 +15,7 @@ use libs::{
    types::tokens::coins::Coin
 };
 
-async fn propose(auth: &str, dt: &NaiveDate, debug: bool) -> ErrStr<()> {
+async fn propose(auth: &str, dt: &Dttm, debug: bool) -> ErrStr<()> {
    let (proposals, no_closes) = process_pools(&auth, &dt, debug).await?;
    report_proposes(proposals.clone(), &no_closes, false);
    if !proposals.is_empty() { tokens_to_pivot(proposals)?; }
@@ -37,7 +37,7 @@ struct Args {
    protocol: UppercaseString,
 
    /// date to make close pivot recommendations, e.g.: $LE_DATE
-   date: NaiveDate,
+   date: Dttm,
 
    /// show debugging information
    #[arg(short, long)]
@@ -60,5 +60,5 @@ mod functional_tests {
 
    create_testing!("quiz05::a_assets");
 
-   run!("propose", now(propose("pivot", &yesterday(), true)));
+   run!("propose", now(propose("pivot", &yesterday().into(), true)));
 }

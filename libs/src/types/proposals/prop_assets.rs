@@ -1,16 +1,15 @@
-use chrono::NaiveDate;
-
 use book::{
-   csv_utils::{CsvHeader,CsvWriter},
-   currency::usd::{USD,mk_usd}
+   csv_utils::{ CsvHeader, CsvWriter },
+   currency::usd::{ USD, mk_usd },
+   date_utils::Dttm
 };
 
 use crate::types::{
-   assets::asset_types::{AssetType,AssetType::*},
+   assets::asset_types::{ AssetType, AssetType::* },
    blockchains::Blockchain,
-   measurable::{Measurable,weight,size},
+   measurable::{ Measurable, weight, size },
    pools::Pool,
-   tokens::coins::{Coin,mk_coin},
+   tokens::coins::{ Coin, mk_coin },
    util::Token
 };
 
@@ -67,8 +66,7 @@ pub fn mk_prop_asset(t: &str, b: &Blockchain, c: &USD, amount: f32,
 }
 
 pub fn pivot_amount0(blockchain: Blockchain, pool: Pool,
-                 date: &NaiveDate, assets: &Vec<PropAsset>) -> Coin {
+                 date: &Dttm, assets: &Vec<PropAsset>) -> Coin {
    let (_, piv) = pool.as_tuple();
    mk_coin(&(blockchain, piv), size(&assets), &mk_usd(weight(&assets)), &date)
 }
-

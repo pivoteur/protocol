@@ -1,9 +1,8 @@
-use chrono::NaiveDate;
-
 use book::{
    debug,
    currency::usd::{USD,mk_usd},
    csv_utils::{CsvHeader,CsvWriter},
+   date_utils::Dttm,
    err_utils::ErrStr,
    string_utils::plural,
 };
@@ -184,7 +183,7 @@ pub fn total(pools: &Vec<Composition>) -> USD {
    mk_usd(size(pools))
 }
 
-pub fn last_updated(pools: &Vec<Composition>) -> Option<NaiveDate> {
+pub fn last_updated(pools: &Vec<Composition>) -> Option<Dttm> {
    pools.iter().map(|p| p.primary.date).max()
 }
 
