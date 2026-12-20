@@ -31,7 +31,7 @@ use crate::types::{
    util::Id
 };
 
-const DEBUGGING: bool = true;
+const DEBUGGING: bool = false;
 
 // ----- CLOSE PIVOTS -------------------------------------------------------
 

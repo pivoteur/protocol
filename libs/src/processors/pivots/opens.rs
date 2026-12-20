@@ -1,6 +1,6 @@
 use std::collections::{ HashMap, HashSet };
 
-use book::{ not_implemented, date_utils::Dttm, err_utils::ErrStr };
+use book::{ date_utils::Dttm, err_utils::ErrStr };
 use crate::types::{
    blockchains::Blockchain,
    measurable::Measurable,
@@ -28,10 +28,12 @@ pub fn committed(blk: &Blockchain, opens: &[Pivot], tok: &str) -> ErrStr<f32> {
    mb_asset.and_then(|a| Some(a.sz())).ok_or(format!("No balance for {tok}"))
 }                 
 
+/*
 pub fn open_new_pivots(tok: &str, committed: f32, amount: f32)
       -> ErrStr<Vec<Pivot>> {
    not_implemented!("open_new_pivots", tok, committed, amount)
 }   
+*/
 
 // ----- TESTS -------------------------------------------------------
 
@@ -51,6 +53,7 @@ mod test_samples {
       fetchers::pivots::parse_pivots,
       types::{
          aliases::aliases,
+         measurable::Measurable,
          pivots::opens::{ Pivot, test_data::btc_eth_rows },
          pools::pool_from_str,
          util::Id
@@ -86,6 +89,13 @@ mod test_samples {
         .map(|(a, (b, c))| DateAmt { days: a, date: b, amt: c })
         .collect()
    }
+   pub fn duration(dates_amts: &[DateAmt]) -> usize {
+      dates_amts.iter().map(|da| da.days).sum()
+   }
+   impl Measurable for DateAmt {
+      fn sz(&self) -> f32 { self.amt }
+      fn aug(&self) -> f32 { 1.0 }
+   }
 }
 
 #[cfg(test)]
@@ -96,7 +106,10 @@ mod functional_tests {
    use crate::{
       types::{
          blockchains::Blockchain::AVALANCHE,
-         pivots::opens::test_data::btc_eth_pivots
+         pivots::opens::test_data::{
+            btc_eth_pivots, btc_committed, eth_committed,
+            open_btc_ixn, open_eth_ixn
+         }
       }
    };
    use paste::paste;
@@ -107,31 +120,59 @@ mod functional_tests {
    run!("committed", {
       let pivots = btc_eth_pivots()?;
       let btc_amt = committed(&AVALANCHE, &pivots, "btc")?;
-      println!("BTC amount: {btc_amt} (should be 0.14587)");
+      println!("BTC amount: {btc_amt} (should be {})", btc_committed());
       let eth_amt = committed(&AVALANCHE, &pivots, "eth")?;
-      println!("ETH amount: {eth_amt} (should be ~0.93)");
+      println!("ETH amount: {eth_amt} (should be {})", eth_committed());
    });
 
-   run!("open_new_pivots", open_new_pivots("btc", 0.14587, 0.5)?);
+   // run!("open_new_pivots", open_new_pivots("btc", 0.14587, 0.5)?);
 
-   run!("filter_pivots_btc", fetch_pivots("BTC", &[52], true)?);
-   run!("filter_pivots_eth", fetch_pivots("ETH", &[28,17,41], true)?);
-   run!("extract_dates_amts_btc", compute_dates_amounts("BTC", &[52], true)?);
+   run!("filter_pivots_btc", fetch_pivots("BTC", &open_btc_ixn(), true)?);
+   run!("filter_pivots_eth", fetch_pivots("ETH", &open_eth_ixn(), true)?);
+   run!("extract_dates_amts_btc",
+        compute_dates_amounts("BTC", &open_btc_ixn(), true)?);
    run!("extract_dates_amts_eth",
-        compute_dates_amounts("ETH", &[28,17,41], true)?);
+        compute_dates_amounts("ETH", &open_eth_ixn(), true)?);
 }
 
-/*
 #[cfg(test)]
 #[cfg(not(tarpaulin_include))]
 mod tests {
    use super::*;
+   use super::test_samples::{ compute_dates_amounts, duration };
    use crate::types::{
       blockchains::Blockchain::AVALANCHE,
-      pivots::opens::test_data::btc_eth_pivots
+      measurable::size,
+      pivots::opens::test_data::{
+         btc_eth_pivots, btc_committed, eth_committed,
+         open_btc_ixn, open_eth_ixn
+      }
    };
-   use book::num::estimates::mk_estimate;
+   use book::num::estimate::mk_estimate;
 
+   #[test] fn test_btc_committed() -> ErrStr<()> {
+      let pivots = btc_eth_pivots()?;
+      let btc_amt = committed(&AVALANCHE, &pivots, "btc")?;
+      btc_committed().is(btc_amt)
+   }
 
+   #[test] fn test_eth_committed() -> ErrStr<()> {
+      let pivots = btc_eth_pivots()?;
+      let eth_amt = committed(&AVALANCHE, &pivots, "eth")?;
+      eth_committed().is(eth_amt)
+   }
+
+   #[test] fn test_filter_and_extract_dates_amounts_btc() -> ErrStr<()> {
+      let dates_amts = compute_dates_amounts("btc", &open_btc_ixn(), true)?;
+      assert_eq!(1, dates_amts.len());
+      assert_eq!(52, duration(&dates_amts));
+      mk_estimate(5.55).is(size(&dates_amts))
+   }
+
+   #[test] fn test_filter_and_extract_dates_amounts_eth() -> ErrStr<()> {
+      let dates_amts = compute_dates_amounts("eth", &open_eth_ixn(), true)?;
+      assert_eq!(3, dates_amts.len());
+      assert_eq!(86, duration(&dates_amts));
+      mk_estimate(0.028).is(size(&dates_amts))
+   }
 }
-*/

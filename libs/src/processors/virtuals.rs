@@ -55,10 +55,7 @@ fn recompute1(quotes: &Quotes, p: Pivot, debug: bool) -> ErrStr<Pivot> {
          log!("Recomputed to: {}", new_piv1.as_csv());
          new_piv1
       },
-      None => {
-         log!("No change");
-         p
-      }
+      None => { log!("No change"); p }
    })
 }
 

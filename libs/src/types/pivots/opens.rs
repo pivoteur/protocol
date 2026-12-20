@@ -146,6 +146,7 @@ pub mod test_data {
    use book::{
       currency::usd::mk_usd,
       list_utils::filter_map_or,
+      num::estimate::{ Estimate, mk_estimate },
       string_utils::s,
       table_utils::cols
    };
@@ -172,6 +173,11 @@ s("opened	open	close	tx_id	updated	from	from_blockchain	amount1	virtual	quote1	v
 2026-02-21	52	0	https://snowtrace.io/tx/0x267ed024578621a51aabc47b9b0d7f4791c6624863130ad0dcab4c1328fd8a90	n/a	ETH	Avalanche	5.046	0	$1987.48	$10028.82	5.5506	BTC	Avalanche	0.14587	0	$68429.00	$9981.74
 2026-02-21	41	0	https://snowtrace.io/tx/0x77fe7489ccb408e103e86f12bdfa1fbf0dc4476912a7a0bff6ad4b12b32e55c1	n/a	BTC	Avalanche	0	0.0074	$107858.00	$798.15	0.0081400005	ETH	Avalanche	0.2559	0	$3715.49	$950.79")
    }
+
+   pub fn btc_committed() -> Estimate { mk_estimate(0.14587) }
+   pub fn eth_committed() -> Estimate { mk_estimate(0.93) }
+   pub fn open_btc_ixn() -> Vec<Id> { vec![52] }
+   pub fn open_eth_ixn() -> Vec<Id> { vec![17, 28, 41] }
 
    pub fn btc_eth_rows() -> Vec<String> {
       btc_eth_raw().split("\n").map(s).collect()
