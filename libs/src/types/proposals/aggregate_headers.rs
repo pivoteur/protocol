@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use book::{ csv_utils::{ CsvHeader, CsvWriter }, date_utils::Dttm };
+use book::{ debug, csv_utils::{ CsvHeader, CsvWriter }, date_utils::Dttm };
 
 use crate::types::{ headers::Header, util::Id };
 
@@ -12,14 +12,12 @@ pub struct AggregateHeader {
 
 // ----- CONSTRUCTOR ---------------------------------------------------------
 
-pub fn add_header_info(v: &Vec<Header>) -> AggregateHeader {
-   let mut opened = Vec::new();
-   let mut ids = Vec::new();
-   for h in v {
-      opened.push(h.opened());
-      ids.push(h.ix());
-   }
-   AggregateHeader { opened, ids }
+pub fn add_header_info(v: &[Header], debug: bool) -> AggregateHeader {
+   debug!("add_header_info", debug);
+   let (opened, ids) = v.iter().map(|h| (h.opened(), h.ix())).unzip();
+   let ans = AggregateHeader { opened, ids };
+   log!("AggegrateHeader is {}", format!("{ans:?}"));
+   ans
 }
 
 impl AggregateHeader {

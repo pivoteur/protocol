@@ -1,6 +1,9 @@
 use book::{
+   debug,
+   csv_utils::list_csv,
    date_utils::Dttm,
    err_utils::ErrStr, 
+   string_utils::plural,
    utils::get_env
 };
 
@@ -10,12 +13,13 @@ use crate::{
       quotes::fetch_quotes,
       pool_names::fetch_pool_names
    },
-   reports::{Proposal,mk_proposal},
+   reports::{ Proposal, mk_proposal },
    types::{
       measurable::sort_descending,
-      pivots::opens::{Pivot,next_close_id,partition_on},
+      pivots::opens::{ Pivot, next_close_id, partition_on },
       pools::Pool,
-      proposals::proposes::{Propose,propose as propose_f},
+      proposals::proposes::{ Propose, propose as propose_f },
+      quotes::Quotes,
       util::Token
    }
 };
@@ -33,9 +37,10 @@ pub async fn process_pools(auth_name: &str, date: &Dttm, debug: bool)
 async fn process_pools0(root_url: &str, pools: &Vec<Pool>,
                         date: &Dttm, debug: bool)
       -> ErrStr<(Vec<Proposal>, Vec<Pool>)> {
+   debug!("process_pools0", debug);
    let quotes = fetch_quotes(date).await?;
    let a = &quotes.aliases;
-   let proposer = propose_f(&quotes);
+   let proposer = mk_proposer_f(&quotes);
    let mut no_closes = Vec::new();
    let mut proposals = Vec::new();
 
@@ -46,20 +51,30 @@ async fn process_pools0(root_url: &str, pools: &Vec<Pool>,
       let ans =
          propose(&proposer, pool, &primary, opens, closes, &max_date, debug)?;
       if ans.is_empty() {
+         log!("No close pivots for {}", &pool);
          no_closes.push(pool.clone());
       } else {
+         log!("{} for {}", plural(ans.len(), "close pivot call"), &pool);
          proposals.extend(ans); 
       }
    }
    proposals.sort_by(sort_descending);
+   log!("Proposals from {}:\n{}",
+        plural(pools.len(), "pool"), list_csv(&proposals, true));
+   log!("{} that do not have close-pivot calls",
+        plural(no_closes.len(), "pool"));
    Ok((proposals, no_closes))
 }
 
+fn mk_proposer_f<'a>(q: &'a Quotes) -> ProposerF<'a> { Box::new(propose_f(q)) }
+
+type ProposerF<'a> =
+   Box<dyn Fn(Ixs<Pivot>, bool) -> ErrStr<Option<Ix<Propose>>> + 'a>;
 type Ixs<A> = (Vec<A>, usize);
 type Ix<A> = (A, usize);
 
-fn propose(proposer: impl Fn(Ixs<Pivot>, bool) -> ErrStr<Option<Ix<Propose>>>,
-           pool: &Pool, prim: &Token, opens: Vec<Pivot>, closes: Vec<Pivot>,
+fn propose(proposer: &ProposerF, pool: &Pool, prim: &Token,
+           opens: Vec<Pivot>, closes: Vec<Pivot>,
            max_date: &Dttm, debug: bool) -> ErrStr<Vec<Proposal>> {
    let next_close = next_close_id(&closes);
    let len = &opens.len();

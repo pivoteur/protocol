@@ -1,6 +1,6 @@
 use book::{
    debug,
-   csv_utils::{ CsvHeader, CsvWriter },
+   csv_utils::{ CsvHeader, CsvWriter, list_csv },
    currency::usd::{ USD, mk_usd },
    date_utils::Dttm,
    err_utils::ErrStr,
@@ -9,27 +9,29 @@ use book::{
 };
 
 use super::{
-   aggregate_headers::{AggregateHeader,add_header_info},
-   prop_assets::{PropAsset,pivot_amount0}
+   aggregate_headers::{ AggregateHeader, add_header_info },
+   prop_assets::{ PropAsset, pivot_amount0 }
 };
 
 use crate::types::{
    assets::{
-      assets::{Asset,coalesce,gain_10_percent},
+      assets::{ Asset, coalesce, gain_10_percent },
       asset_types::AssetType::*
    },
    blockchains::Blockchain,
    gains::Gains,
    measurable::{ Measurable, weight, size },
    pivots::{
-      opens::{Pivot,headers,froms},
+      opens::{ Pivot, headers, froms },
       utils::weighted_days
    },
-   pools::{Pool,mk_pool},
+   pools::{ Pool, mk_pool },
    quotes::Quotes,
    tokens::coins::Coin,
    util::Id
 };
+
+const DEBUGGING: bool = true;
 
 // ----- CLOSE PIVOTS -------------------------------------------------------
 
@@ -54,12 +56,10 @@ impl Gains for Propose {
       mk_percentage((self.propose.sz() - base) / base)
    }
    fn apr(&self) -> Percentage {
-      let weights =
-         weighted_days(&self.header.opens(), &self.principal, &self.close_date);
-      if let Ok((wt, _)) = weights {
-         mk_percentage(self.roi().of(365.0 / wt))
-      } else {
-         panic!("Can't get an APR for proposal")
+      match weighted_days(&self.header.opens(), &self.principal,
+                          &self.close_date, DEBUGGING) {
+         Ok((wt, _dayz)) => mk_percentage(self.roi().of(365.0 / wt)),
+         Err(err) => panic!("Can't get an APR for proposal: {err}")
       }
    }
    fn gain(&self) -> f32 { self.propose.gain_for(self.sz()) }
@@ -118,10 +118,11 @@ impl CsvWriter for Propose {
    }
    fn as_csv(&self) -> String {
       let (_, opnd) =
-         weighted_days(&self.header.opens(), &self.principal, &self.close_date)
-            .unwrap_or_else(|_| panic!("No open date for proposal"));
+         weighted_days(&self.header.opens(), &self.principal,
+                       &self.close_date, DEBUGGING)
+            .unwrap_or_else(|err| panic!("No open date for proposal: {err}"));
       let prince = coalesce(&self.principal)
-            .unwrap_or_else(|_| panic!("Cannot coalesce assets!"));
+            .unwrap_or_else(|err| panic!("Cannot coalesce assets: {err}"));
       let pivs = &self.pivot;
       let piv = pivs.first().unwrap_or_else(|| panic!("No pivot for proposal"));
       let piv1 = piv.clone_with(weight(&pivs), size(&pivs), TO);
@@ -139,9 +140,10 @@ impl CsvWriter for Propose {
 }
 
 fn mk_prop(open_pivots: Vec<Pivot>, c: Id, d: &Dttm,
-           pivot: Vec<PropAsset>, propose: PropAsset) -> (Propose, Id) {
-   let header = add_header_info(&headers(&open_pivots));
-   let principal = froms(&open_pivots);
+           pivot: Vec<PropAsset>, propose: PropAsset, debug: bool)
+      -> (Propose, Id) {
+   let header = add_header_info(&headers(&open_pivots), debug);
+   let principal = froms(&open_pivots, debug);
    (Propose {
       header,
       close: c,
@@ -160,7 +162,7 @@ pub fn propose(q: &Quotes)
       let mut res: Vec<PropAsset> = Vec::new();
       log!("Making a proposal from {}", plural(pivots.len(), "pivot"));
       for p in pivots {
-         let props = p.trade(q)?;
+         let props = p.trade(q, debug)?;
          let _ = props.and_then(|(frm, to)| {
             princes.push(p);
             pivs.push(frm);
@@ -173,9 +175,20 @@ pub fn propose(q: &Quotes)
          Ok(None)
       } else {
          if let Some(result) = res.first() {
-            let proposed = result.clone_with(result.aug(), size(&res), TO);
-            let (prop, ix) = mk_prop(princes, c, &q.date, pivs, proposed);
-            log!("proposal #{}: {}", ix, prop.as_csv());
+            log!("Making a proposal for a trade");
+            let price = result.aug();
+            let amt = size(&res);
+            let proposed = result.clone_with(price, amt, TO);
+            let price_usd = mk_usd(price);
+            let total = mk_usd(price * amt);
+            let summer = format!("price {price_usd} (total {total})");
+            log!("Closing amount {} at {}", amt, summer);
+            let prop1 = proposed.clone();
+            log!("Proposed\n{}", list_csv(&[prop1], true));
+            log!("Principal\n{}", list_csv(&princes, true));
+            let (prop, ix) =
+               mk_prop(princes, c, &q.date, pivs, proposed, debug);
+            log!("proposal #{}:\n{}", ix, list_csv(&[prop.clone()], true));
             Ok(Some((prop, ix)))
          } else {
             Err(s("No proposal to accumulate on flagged principal"))

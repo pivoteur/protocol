@@ -47,9 +47,9 @@ pub fn parse_pivots(pool: &Pool, lines: Vec<String>, a: &Aliases, debug: bool)
          pass.push(piv);
       }
    }
-   log!("\t{}; {}", plural(acts.len(), "open pivot"),
+   log!("{}; {}", plural(acts.len(), "open pivot"),
         plural(pass.len(), "closed pivot"));
-   Ok(((acts, pass), max_date.clone()))
+   Ok(((acts, pass), max_date))
 }
 
 fn max_diem<T>(table: &Table<T, String, String>, pool: &Pool, debug: bool)

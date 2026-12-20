@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use book::{
+   debug,
    csv_utils::{CsvHeader,CsvWriter},
    date_utils::Dttm,
    err_utils::ErrStr,
@@ -12,12 +13,12 @@ use crate::{
    collections::assets::{ Assets, from_coins },
    types::{
       assets::{
-         assets::{Asset,parse_asset,gain_10_percent,trade},
+         assets::{ Asset, parse_asset, gain_10_percent, trade },
          assets::recompute_assets as new_assets,
-         asset_types::AssetType::{FROM,TO}
+         asset_types::AssetType::{ FROM, TO }
       },
       blockchains::Blockchain,
-      headers::{Header, next_close_id as closer, parse_header},
+      headers::{ Header, next_close_id as closer, parse_header },
       measurable::Measurable,
       proposals::prop_assets::PropAsset,
       quotes::Quotes,
@@ -57,8 +58,9 @@ impl Pivot {
    pub fn active(&self) -> bool { !self.closed() }
    pub fn is_updated(&self) -> bool { self.header.is_updated() }
    pub fn index(&self) -> usize { self.header.ix() }
-   pub fn trade(&self, qts: &Quotes) -> ErrStr<Option<(PropAsset, PropAsset)>> {
-      trade(qts, &self.from, &self.to)
+   pub fn trade(&self, qts: &Quotes, debug: bool)
+         -> ErrStr<Option<(PropAsset, PropAsset)>> {
+      trade(qts, &self.from, &self.to, debug)
    }
    pub fn recompute_assets(&self, quotes: &Quotes)
          -> ErrStr<Option<(Asset, Asset)>> {
@@ -112,8 +114,11 @@ pub fn headers(pivs: &Vec<Pivot>) -> Vec<Header> {
    pivs.into_iter().map(|p| p.header.clone()).collect()
 }
 
-pub fn froms(pivs: &Vec<Pivot>) -> Vec<Asset> {
-   pivs.into_iter().map(|p| p.from.clone()).collect()
+pub fn froms(pivs: &Vec<Pivot>, debug: bool) -> Vec<Asset> {
+   debug!("froms", debug);
+   let ans: Vec<Asset> = pivs.into_iter().map(|p| p.from.clone()).collect();
+   log!("Number of sources for the proposed close-pivot: {}", ans.len());
+   ans
 }
 
 // ----- GROUPING  -------------------------------------------------------

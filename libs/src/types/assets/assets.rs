@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
 use book::{
-   csv_utils::{ CsvHeader, CsvWriter },
+   debug,
+   csv_utils::{ CsvHeader, CsvWriter, list_csv },
    currency::usd::{ USD, mk_usd },
    date_utils::Dttm,
    err_utils::{ ErrStr, err_or },
-   num_utils::parse_commaless,
-   utils::pred
+   num_utils::parse_commaless
 };
 
 use super::{
@@ -135,8 +135,9 @@ fn condense(v: &[Asset]) -> Asset {
 
 // makes a proposed trade from asset b to asset a
 
-pub fn trade(q: &Quotes, from: &Asset, to: &Asset)
+pub fn trade(q: &Quotes, from: &Asset, to: &Asset, debug: bool)
       -> ErrStr<Option<(PropAsset, PropAsset)>> {
+   debug!("trade", debug);
    // with the quotes for the assets, ...
    let prim = &from.token;
    let prim_blk = &from.blockchain;
@@ -147,9 +148,18 @@ pub fn trade(q: &Quotes, from: &Asset, to: &Asset)
    let to_trade = to.sz();
    let target = gain_10_percent(from.sz());
    let computed = to_trade * piv_qt / prim_qt;
-   Ok(pred(computed > target,
-           (mk_prop_asset(piv, piv_blk, &mk_usd(piv_qt), to_trade, FROM),
-            mk_prop_asset(prim, prim_blk, &mk_usd(prim_qt), computed, TO))))
+   Ok(if computed <= target {
+      log!("No proposed trade as computed ({}) doesn't reach target ({})",
+           computed, target);
+      None
+   } else {
+      let from1 = mk_prop_asset(piv, piv_blk, &mk_usd(piv_qt), to_trade, FROM);
+      let to1 = mk_prop_asset(prim, prim_blk, &mk_usd(prim_qt), computed, TO);
+      let from2 = from1.clone();
+      let tutu = to1.clone();
+      log!("Proposed assets:\n{}", list_csv(&[from2, tutu], true));
+      Some((from1, to1))
+   })
 }
 
 pub fn gain_10_percent(a: f32) -> f32 { a * 1.1 }
@@ -259,7 +269,7 @@ mod tests {
       let qts = sample_btc_eth_quotes();
       let prim = primary_asset("AVAX", 500.0, 6.35);
       let piv = pivot_asset("UNDEAD", 1000000.0, 0.008);
-      let tr = trade(&qts, &prim, &piv);
+      let tr = trade(&qts, &prim, &piv, true);
       assert!(tr.is_err());
    }
 
@@ -267,7 +277,7 @@ mod tests {
       let btc = btc_asset(1.0, 76000.0);
       let eth = pivot_asset("ETH", 76000.0 / 2700.0, 2700.0);
       let qts = sample_btc_eth_quotes();
-      let ans = trade(&qts, &btc, &eth)?;
+      let ans = trade(&qts, &btc, &eth, true)?;
       assert!(ans.is_none(), "Trade succeeded? {ans:?}");
       Ok(())
    }
@@ -276,7 +286,7 @@ mod tests {
       let btc = btc_asset(1.0, 76000.0);
       let eth = pivot_asset("ETH", 76000.0 / 1700.0, 1700.0);
       let qts = sample_btc_eth_quotes();
-      if let Some((e1, b1)) = trade(&qts, &btc, &eth)? {
+      if let Some((e1, b1)) = trade(&qts, &btc, &eth, true)? {
          assert!(btc.sz() < b1.sz(),
                  "BTC amount did not increase from {} ({})", btc.sz(), b1.sz());
          assert_eq!(eth.sz(), e1.sz(), "ETH amount not equal in trade");
