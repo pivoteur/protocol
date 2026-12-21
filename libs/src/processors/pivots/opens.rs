@@ -68,7 +68,8 @@ mod test_samples {
       let a = aliases();
       let ((opens, _closes), _dttm) = parse_pivots(&pool, lines, &a, true)?;
       let pivs = filter_pivots(&opens, ids);
-      log!("{} open pivots:\n{}", tok, list_csv(&pivs, true));
+ // what am I doing here? 
+xxx 
       Ok(pivs)
    }
 

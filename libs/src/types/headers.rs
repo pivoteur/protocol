@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 
 use book::{
-   csv_utils::{CsvHeader,CsvWriter},
-   date_utils::{ Dttm, parse_dttm },
+   csv_utils::{ CsvHeader, CsvWriter },
+   date_utils::{ Dttm, parse_dttm, now },
    err_utils::ErrStr,
-   parse_utils::parse_id
+   parse_utils::parse_id,
+   string_utils::s
 };
 
 use crate::types::util::Id;
@@ -50,10 +51,19 @@ impl CsvHeader for Header {
    fn header(&self) -> String { "opened,open,close,tx_id,updated".to_string() }
 }
 
+pub fn new_hdr(id: Id, tx_id: &str) -> ErrStr<Header> {
+   mk_hdr0(now(), id, 0, tx_id, None)
+}
+
 pub fn mk_hdr(opend: &str, id: Id, close: Id, tx_id: String,
           updated: Option<Dttm>) -> ErrStr<Header> {
    let opened = parse_dttm(opend)?;
-   Ok(Header { opened, id, close, tx_id, updated })
+   mk_hdr0(opened, id, close, &tx_id, updated)
+}
+
+fn mk_hdr0(opened: Dttm, id: Id, close: Id, tx: &str, updated: Option<Dttm>)
+      -> ErrStr<Header> {
+   Ok(Header { opened, id, close, tx_id: s(tx), updated })
 }
 
 pub fn parse_header(hdrs: &HashMap<String, usize>, row: &Vec<String>)

@@ -157,7 +157,7 @@ pub fn trade(q: &Quotes, from: &Asset, to: &Asset, debug: bool)
       let to1 = mk_prop_asset(prim, prim_blk, &mk_usd(prim_qt), computed, TO);
       let from2 = from1.clone();
       let tutu = to1.clone();
-      log!("Proposed assets:\n{}", list_csv(&[from2, tutu], true));
+      spew!("Proposed assets", &[from2, tutu]);
       Some((from1, to1))
    })
 }
