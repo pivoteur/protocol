@@ -102,7 +102,7 @@ mod tests {
    use crate::fetchers::test_helpers::test_functions::marshall;
    use book::{
       currency::usd::USD,
-      date_utils::{parse_date,yesterday},
+      date_utils::{ Dttm, parse_dttm, yesterday },
       err_utils::err_or,
       string_utils::s,
       table_utils::{ row, val },
@@ -139,11 +139,11 @@ mod tests {
 
    #[tokio::test]
    async fn test_fetch_calls_table_close_date() -> ErrStr<()> {
-      let yday = yesterday();
+      let yday = Dttm::from(yesterday());
       let calls = test_fetch_calls_table().await?;
       let f = fetch_val(&calls, 1);
       let close = f("close_date");
-      let closed = parse_date(&close)?;
+      let closed = parse_dttm(&close)?;
       assert!(closed >= yday, "{closed} is neither yesterday nor today.");
       Ok(())
    }

@@ -1,18 +1,16 @@
 use std::{collections::HashMap, hash::Hash};
 
-use chrono::NaiveDate;
-
 use book::{
-   currency::usd::{USD,mk_usd},
+   currency::usd::{ USD, mk_usd },
    csv_utils::CsvWriter,
-   date_utils::parse_date,
-   err_utils::{ErrStr,err_or},
+   date_utils::{ Dttm, parse_dttm },
+   err_utils::{ ErrStr, err_or },
    list_utils::ht,
    num_utils::parse_num,
    rest_utils::read_rest,
-   table_utils::{Table,ingest,cols},
-   tuple_utils::{swap,Partition},
-   utils::{get_env,pred}
+   table_utils::{ Table, ingest, cols},
+   tuple_utils::{ swap, Partition },
+   utils::{ get_env, pred }
 };
 
 use libs::{
@@ -35,7 +33,7 @@ fn parse_str(s: &str) -> ErrStr<String> {
 
 #[derive(Debug, Clone)]
 pub struct Header {
-   opened: NaiveDate,
+   opened: Dttm,
    id: Id,
    close: Id
 }
@@ -51,7 +49,7 @@ impl CsvHeader for Header {
 }
 
 pub fn mk_hdr(opend: &str, id: Id, close: Id) -> ErrStr<Header> {
-   let opened = parse_date(opend)?;
+   let opened = parse_dttm(opend)?;
    Ok(Header { opened, id, close })
 }
 
