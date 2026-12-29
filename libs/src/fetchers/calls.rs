@@ -1,8 +1,10 @@
 use book::{
+   debug,
    csv_utils::as_csv,
    err_utils::ErrStr,
    parse_utils::{parse_id,parse_str},
    rest_utils::read_rest,
+   string_utils::plural,
    table_utils::ingest
 };
 
@@ -31,24 +33,23 @@ pub async fn fetch_calls(root_url: &str) -> ErrStr<Vec<Call>> {
 
 pub async fn fetch_call_data(root_url: &str, ix: usize, debug: bool)
       -> ErrStr<CallData> {
+   debug!("fetch_call_data", debug);
    let call = grab_call(&root_url, ix, debug).await?;
-   if debug {
-      println!("Examining call\n{}", as_csv(&[call.clone()], true)?);
-   }
+   ser!("Examining call", &[call.clone()]);
    let pool = &call.pool;
    let a = aliases();
    let (all_pivs, dt) = fetch_open_pivots(root_url, pool, &a, debug).await?;
    let pivots_for_call = filter_pivots(&all_pivs, &call.ids);
-   if debug {
-      println!("Fetched {} open pivots for {pool} pool; max_date: {dt}",
-               pivots_for_call.len());
-   }
+   log!("Fetched {} open pivots for {}",
+        plural(pivots_for_call.len(), "open pivot"),
+        format!("{pool} pool; max_date: {dt}"));
    Ok((call, pivots_for_call))
 }
 
 async fn grab_call(root_url: &str, ix: usize, debug: bool) -> ErrStr<Call> {
+   debug!("grab_call", debug);
    let calls = fetch_calls(root_url).await?;
-   if debug { println!("Fetched {} calls", calls.len()); }
+   log!("Fetched {}", plural(calls.len(), "call"));
    let call = calls.get(ix - 1).ok_or("No call found at index {ix}")?;
    Ok(call.clone())
 }
@@ -62,7 +63,7 @@ pub mod functional_tests {
    use paste::paste;
    use book::{
       create_testing,
-      csv_utils::{CsvWriter,as_csv,enumerate_csv},
+      csv_utils::{ CsvWriter, as_csv, enumerate_csv },
       utils::now
    };
    use crate::fetchers::test_helpers::test_functions::marshall;
@@ -108,22 +109,13 @@ mod tests {
       table_utils::{ row, val },
    };
       
-   #[tokio::test]
-   async fn test_fetch_calls_table_ok() -> ErrStr<()> {
-      let (root_url, _aliases) = marshall()?;
-      let mb_tab = fetch_calls_table(&root_url).await;
-      assert!(mb_tab.is_ok());
-      Ok(())
-   }
-
-   async fn test_fetch_calls_table() -> ErrStr<IxTable> {
+   async fn sample_fetch_calls_table() -> ErrStr<IxTable> {
       let (root_url, _aliases) = marshall()?;
       fetch_calls_table(&root_url).await
    }
 
-   #[tokio::test]
-   async fn test_fetch_calls_has_calls() -> ErrStr<()> {
-      let calls = test_fetch_calls_table().await?;
+   #[tokio::test] async fn test_fetch_calls_has_calls() -> ErrStr<()> {
+      let calls = sample_fetch_calls_table().await?;
       let r1 = row(&calls, &1);
       assert!(!r1.is_none(), "No calls to test! {r1:?}");
       Ok(())
@@ -137,10 +129,9 @@ mod tests {
       }
    }
 
-   #[tokio::test]
-   async fn test_fetch_calls_table_close_date() -> ErrStr<()> {
+   #[tokio::test] async fn test_fetch_calls_table_close_date() -> ErrStr<()> {
       let yday = Dttm::from(yesterday());
-      let calls = test_fetch_calls_table().await?;
+      let calls = sample_fetch_calls_table().await?;
       let f = fetch_val(&calls, 1);
       let close = f("close_date");
       let closed = parse_dttm(&close)?;
@@ -148,14 +139,25 @@ mod tests {
       Ok(())
    }
 
-   #[tokio::test]
-   async fn test_fetch_calls_table_pivot_price() -> ErrStr<()> {
-      let calls = test_fetch_calls_table().await?;
+   #[tokio::test] async fn test_fetch_calls_table_pivot_price() -> ErrStr<()> {
+      let calls = sample_fetch_calls_table().await?;
       let f = fetch_val(&calls, 1);
       let piv_price = f("pivot_close_price");
       let pp: USD = err_or(piv_price.parse(),
                            "Cannot parse USD from {piv_price}")?;
       assert!(pp.amount() > 0.0);
       Ok(())
+   }
+
+   #[tokio::test] async fn fail_grab_call_index_out_of_range() -> ErrStr<()> {
+      let (root_url, _aliases) = marshall()?;
+      let mb_call = grab_call(&root_url, 15, true).await;
+      if let Err(err_msg) = mb_call {
+         assert!(err_msg.contains("15"),
+                 "Error message needs '15' for row number: {err_msg}");
+         Ok(())
+      } else {
+         Err(s("15th row should fail on 8 calls"))
+      }
    }
 }
