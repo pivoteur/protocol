@@ -1,7 +1,8 @@
 use std::collections::HashSet;
+use book::{ csv_utils::{ CsvHeader, CsvWriter }, string_utils::s };
 use crate::types::{ pivots::kinds::{ PivotKind, PivotKind::* }, util::Token };
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AtRisk { assets: HashSet<Token> }
 
 impl From<Vec<String>> for AtRisk {
@@ -14,6 +15,19 @@ impl From<Vec<String>> for AtRisk {
 impl AtRisk {
    pub fn pivot_kind(&self, asset: &str) -> PivotKind {
       if self.assets.contains(asset) { ACTUAL } else { VIRTUAL }
+   }
+}
+
+impl CsvHeader for AtRisk {
+   fn header(&self) -> String { s("at_risk_assets") }
+}
+
+impl CsvWriter for AtRisk {
+   fn ncols(&self) -> usize { 1 }
+   fn as_csv(&self) -> String {
+      let assets: Vec<String> =
+         self.assets.iter().map(String::to_string).collect();
+      assets.join("\n")
    }
 }
 
