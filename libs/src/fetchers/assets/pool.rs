@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use book::{
+   debug,
    csv_utils::CsvWriter,
    currency::usd::USD,
    date_utils::{ Dttm, parse_dttm },
@@ -32,13 +33,12 @@ use crate::{
 
 pub async fn fetch_assets(root_url: &str, pool: &Pool, aliases: &Aliases,
                           debug: bool) -> ErrStr<Composition> {
+   debug!("fetch_assets", debug);
    let url = pool_assets_url(root_url, pool);
+   log!("url for {} is {}", pool, url);
    let lines = fetch_lines(&url).await?;
    let table = ingest(parse_dttm, parse_str, parse_str, &lines, "\t")?;
-   if debug {
-      println!("fetchers::assets::pool::fetch_assets:
-	for {pool}, assets table size: {}", table.data.len());
-   }
+   log!("for {}, assets table size: {}", pool, table.data.len());
    let hdrs = aliases.enum_headers(cols(&table));
    let max_date = rows(&table).iter().max().cloned()
                               .ok_or(format!("No max_date for {pool}"))?;
