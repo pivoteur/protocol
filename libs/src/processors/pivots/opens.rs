@@ -45,9 +45,10 @@ mod test_samples {
    use super::{ filter_pivots, extract_dates_amounts };
    use book::{
       debug,
-      csv_utils::{ as_csv, list_csv },
+      csv_utils::as_csv,
       date_utils::Dttm,
-      err_utils::ErrStr
+      err_utils::ErrStr,
+      string_utils::plural
    };
    use crate::{
       fetchers::pivots::parse_pivots,
@@ -68,7 +69,7 @@ mod test_samples {
       let a = aliases();
       let ((opens, _closes), _dttm) = parse_pivots(&pool, lines, &a, true)?;
       let pivs = filter_pivots(&opens, ids);
-      log!("{} open pivots:\n{}", tok, list_csv(&pivs, true));
+      log!("fetched {} for {}", plural(pivs.len(), "pivot"), tok);
       Ok(pivs)
    }
 
@@ -78,7 +79,7 @@ mod test_samples {
       let pivs = fetch_pivots(tok, ids, debug)?;
       let extr = extract_dates_amounts(&pivs);
       let ans = to_dt_amts(extr);
-      log!("{} date-amounts:\n{}", tok, as_csv(&ans, true)?);
+      ser!(format!("{tok} date-amounts:"), &ans);
       Ok(ans)
    }
 

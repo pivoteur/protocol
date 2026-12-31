@@ -2,7 +2,10 @@ use std::{ ops::Add, iter::Sum };
 
 use book::csv_utils::CsvWriter;
 
-use crate::types::measurable::Measurable;
+use crate::types::{
+   measurable::Measurable,
+   pivots::kinds::{ PivotKind, PivotKind::* }
+};
 
 // ----- AMOUNT
 
@@ -15,6 +18,14 @@ pub struct Amount {
 // ----- CONSTRUCTOR ---------------------------------------------------------
 
 pub fn mk_amt(actual: f32, ersatz: f32) -> Amount {
+   Amount { actual, ersatz }
+}
+
+pub fn mk_amount(kind: &PivotKind, amt: f32) -> Amount {
+   let (actual, ersatz) = match kind {
+      ACTUAL => (amt, 0.0),
+      VIRTUAL => (0.0, amt)
+   };
    Amount { actual, ersatz }
 }
 

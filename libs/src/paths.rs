@@ -1,13 +1,15 @@
-use book::{ err_utils::ErrStr, file_utils::dir_file };
+use book::{ err_utils::ErrStr, file_utils::dir_file, string_utils::s };
 use super::types::pools::{Pool,pool_from_str};
 
 // ----- location of the pivot-files ----------------------------------------
 
-fn raw_url(root_url: &str) -> String {
+pub fn raw_url(root_url: &str) -> String {
    format!("{}/refs/heads/main", root_url)
 }
 
-fn data_dir(root_url: &str) -> String { format!("{}/data", raw_url(root_url)) }
+pub fn data_dir(root_url: &str) -> String {
+   format!("{}/data", raw_url(root_url))
+}
 
 pub fn pivots_dir(root_url: &str) -> String {
    format!("{}/pivots", data_dir(root_url))
@@ -54,7 +56,7 @@ pub fn pivot_pool_from_file(path: &str) -> ErrStr<Pool> {
 // ----- For to extract the quotes of the day ---------------------------------
 
 fn lg_raw_url() -> String {
-   "https://raw.githubusercontent.com/logicalgraphs/crypto-n-rust".to_string()
+   s("https://raw.githubusercontent.com/logicalgraphs/crypto-n-rust")
 }
 
 /// URL to pull the table of quotes reposed in git

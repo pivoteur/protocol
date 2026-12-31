@@ -18,7 +18,7 @@ pub mod test_functions {
    };
 
    pub fn marshall() -> ErrStr<(String, Aliases)> {
-      let root_url = get_env("PIVOT_URL")?;
+      let root_url = get_env("PROTOCOL_URL")?;
       let a = aliases();
       Ok((root_url, a))
    }

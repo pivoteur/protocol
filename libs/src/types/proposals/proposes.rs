@@ -184,11 +184,11 @@ pub fn propose(q: &Quotes)
             let summer = format!("price {price_usd} (total {total})");
             log!("Closing amount {} at {}", amt, summer);
             let prop1 = proposed.clone();
-            log!("Proposed\n{}", list_csv(&[prop1], true));
-            log!("Principal\n{}", list_csv(&princes, true));
+            spew!("Proposed", &[prop1]);
+            spew!("Principal", &princes);
             let (prop, ix) =
                mk_prop(princes, c, &q.date, pivs, proposed, debug);
-            log!("proposal #{}:\n{}", ix, list_csv(&[prop.clone()], true));
+            spew!(format!("proposal #{ix}"), &[prop.clone()]);
             Ok(Some((prop, ix)))
          } else {
             Err(s("No proposal to accumulate on flagged principal"))

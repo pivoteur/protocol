@@ -2,20 +2,25 @@ use std::collections::HashMap;
 
 use book::{
    debug,
-   csv_utils::{CsvHeader,CsvWriter},
+   csv_utils::{ CsvHeader, CsvWriter },
+   currency::usd::mk_usd,
    date_utils::Dttm,
    err_utils::ErrStr,
    list_utils::filter_map_or,
+   string_utils::s,
    tuple_utils::Partition
 };
+
+use super::kinds::{ PivotKind, PivotKind::ACTUAL };
 
 use crate::{
    collections::assets::{ Assets, from_coins },
    types::{
       assets::{
-         assets::{ Asset, parse_asset, gain_10_percent, trade },
+         amounts::mk_amount,
+         assets::{ Asset, parse_asset, gain_10_percent, trade, mk_asset },
          assets::recompute_assets as new_assets,
-         asset_types::AssetType::{ FROM, TO }
+         asset_types::{ AssetType, AssetType::{ FROM, TO } }
       },
       blockchains::Blockchain,
       headers::{ Header, next_close_id as closer, parse_header },
@@ -29,7 +34,7 @@ use crate::{
 
 // ----- PIVOT types -------------------------------------------------------
 
-/// Defines the structure of an open piv,is_virt},
+/// Defines the structure of an open pivot
 #[derive(Debug, Clone)]
 pub struct Pivot {
    header: Header,
@@ -41,12 +46,75 @@ pub fn mk_pivot(header: Header, from: Asset, to: Asset) -> Pivot {
    Pivot { header, from, to }
 }
 
+// ----- BUILDER
+
+#[derive(Debug, Clone, Default)]
+pub struct PivotBuilder {
+   header: Option<Header>,
+   from: Option<Asset>,
+   to: Option<Asset>,
+   kind: Option<PivotKind>,
+   blockchain: Option<Blockchain>
+}
+
+fn reify_asset(mb_blk: &Option<Blockchain>, tok: &str, amt: f32, quote: f32,
+               asset_kind: &AssetType, mb_pivot_kind: &Option<PivotKind>)
+      -> ErrStr<Asset> {
+   let blk = mb_blk.clone().ok_or(s("Blockchain not fixed"))?;
+   let pivot_kind = mb_pivot_kind.clone().ok_or(s("PivotKind not fixed"))?;
+   let asset = mk_asset(tok, &blk, mk_amount(&pivot_kind, amt),
+                        mk_usd(quote), asset_kind);
+   Ok(asset)
+}
+
+impl PivotBuilder {
+   pub fn new() -> Self { Self::default() }
+
+   pub fn header(mut self, header: Header) -> Self {
+      self.header = Some(header);
+      self
+   }
+
+   pub fn from(mut self, tok: &str, amt: f32, quote: f32) -> ErrStr<Self> {
+      let asset =
+         reify_asset(&self.blockchain, tok, amt, quote, &FROM, &self.kind)?;
+      self.from = Some(asset);
+      Ok(self)
+   }
+
+   pub fn to(mut self, tok: &str, amt: f32, quote: f32) -> ErrStr<Self> {
+      let asset =
+         reify_asset(&self.blockchain, tok, amt, quote, &TO, &Some(ACTUAL))?;
+      self.to = Some(asset);
+      Ok(self)
+   }
+
+   pub fn blockchain(mut self, blockchain: Blockchain) -> Self {
+      self.blockchain = Some(blockchain);
+      self
+   }
+
+   pub fn kind(mut self, kind: PivotKind) -> Self {
+      self.kind = Some(kind);
+      self
+   }
+
+   pub fn build(self) -> ErrStr<Pivot> {
+      Ok(Pivot {
+         header: self.header.ok_or(s("Missing required field: header"))?,
+         from: self.from.ok_or(s("Missing required field: from"))?,
+         to: self.to.ok_or(s("Missing required field: to"))?
+      })
+   }
+}
+
 impl Measurable for Pivot {
    fn sz(&self) -> f32 { self.from.sz() }
    fn aug(&self) -> f32 { self.from.aug() }
 }
 
 impl Pivot {
+   pub fn builder() -> PivotBuilder { PivotBuilder::default() }
    pub fn is_virtual(&self) -> bool {
       self.header.no_url() && self.from.is_virt()
    }

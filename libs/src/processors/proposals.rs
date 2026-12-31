@@ -34,7 +34,7 @@ pub async fn process_pools(auth_name: &str, date: &Dttm, debug: bool)
    process_pools0(&root_url, &pools, date, debug).await
 }
 
-async fn process_pools0(root_url: &str, pools: &Vec<Pool>,
+async fn process_pools0(root_url: &str, pools: &[Pool],
                         date: &Dttm, debug: bool)
       -> ErrStr<(Vec<Proposal>, Vec<Pool>)> {
    debug!("process_pools0", debug);
@@ -45,16 +45,17 @@ async fn process_pools0(root_url: &str, pools: &Vec<Pool>,
    let mut proposals = Vec::new();
 
    for pool in pools {
+      log!("processing pivots in pool {}", pool);
       let (primary, _) = pool.as_tuple();
       let ((opens, closes), max_date) =
          fetch_pivots(root_url, pool, a, debug).await?;
       let ans =
          propose(&proposer, pool, &primary, opens, closes, &max_date, debug)?;
       if ans.is_empty() {
-         log!("No close pivots for {}", &pool);
+         log!("No close pivots for {}", pool);
          no_closes.push(pool.clone());
       } else {
-         log!("{} for {}", plural(ans.len(), "close pivot call"), &pool);
+         log!("{} for {}", plural(ans.len(), "close pivot call"), pool);
          proposals.extend(ans); 
       }
    }
@@ -119,7 +120,10 @@ pub mod functional_tests {
 #[cfg(not(tarpaulin_include))]
 mod tests {
    use super::*;
-   use crate::fetchers::test_helpers::test_functions::marshall;
+   use crate::fetchers::{
+      test_helpers::test_functions::marshall,
+      pool_names::test_data::sample_pools
+   };
    use book::date_utils::yesterday;
 
    #[tokio::test] async fn fail_process_pools() {
@@ -127,17 +131,21 @@ mod tests {
       assert!(ans.is_err());
    }
 
-   #[tokio::test] async fn test_process_pools_ok() {
-      let ans = process_pools("pivot", &yesterday().into(), true).await;
+   #[tokio::test] async fn test_process_pools_ok() -> ErrStr<()> {
+      let (root_url, _aliases) = marshall()?;
+      let pools = sample_pools().await?;
+      let ans =
+         process_pools0(&root_url, &pools, &yesterday().into(), true).await;
       assert!(ans.is_ok());
+      Ok(())
    }
 
    #[tokio::test] async fn test_process_pools_all_pools_considered()
          -> ErrStr<()> {
       let (root_url, _aliases) = marshall()?;
-      let pools = fetch_pool_names(&root_url).await?;
+      let pools = sample_pools().await?;
       let (calls, neins) =
-         process_pools("pivot", &yesterday().into(), true).await?;
+         process_pools0(&root_url, &pools, &yesterday().into(), true).await?;
       let npools = pools.len();
       let cnn = calls.len() + neins.len();
       assert!(cnn >= npools,

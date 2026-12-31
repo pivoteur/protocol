@@ -1,15 +1,19 @@
 use book::{
    err_utils::ErrStr,
    list_utils::filter_map_or,
-   string_utils::{str2strf,s}
+   string_utils::{ str2strf, s }
 };
 use super::utils::fetch_lines;
-use crate::types::pools::{Pool,mk_pool};
+use crate::types::pools::{ Pool, mk_pool };
 
 // ----- POOL NAMES --------------------------------------------------
 
 pub async fn fetch_pool_names(root_url: &str) -> ErrStr<Vec<Pool>> {
    let url = format!("{root_url}/refs/heads/main/libs/pool-assets.js");
+   fetch_pool_names_from(&url).await
+}
+
+async fn fetch_pool_names_from(url: &str) -> ErrStr<Vec<Pool>> {
    let lines = fetch_lines(&url).await?;
    filter_map_or(str2strf(&pool), raw_pools(&lines))
 }
@@ -39,17 +43,33 @@ fn alphanum(input: &str) -> String {
 
 #[cfg(test)]
 #[cfg(not(tarpaulin_include))]
-pub mod functional_tests {
+pub mod test_data {
+   use super::*;
+   use crate::{
+      fetchers::test_helpers::test_functions::marshall,
+      paths::raw_url
+   };
+
+   pub async fn sample_pools() -> ErrStr<Vec<Pool>> {
+      let (root_url, _aliases) = marshall()?;
+      let raw = raw_url(&root_url);
+      let url = format!("{raw}/quizzes/data/sample-pool-assets.js");
+      fetch_pool_names_from(&url).await
+   }
+}
+
+#[cfg(test)]
+#[cfg(not(tarpaulin_include))]
+mod functional_tests {
    use super::*;
    use paste::paste;
    use book::{ create_testing, utils::{ deref, now } };
-   use crate::fetchers::test_helpers::test_functions::marshall;
+   use super::test_data::sample_pools;
 
    create_testing!("fetchers::pool_names");
 
    run!("fetch_pool_names", {
-      let (root_url, _aliases) = marshall()?;
-      let pool_names = now(fetch_pool_names(&root_url))?;
+      let pool_names = now(sample_pools())?;
       let pn: Vec<String> =
          pool_names.into_iter().map(deref(Pool::pool_name)).collect();
       println!("\tpool names:\n\n\t{pn:?}");
@@ -60,7 +80,7 @@ pub mod functional_tests {
 #[cfg(not(tarpaulin_include))]
 mod tests {
    use super::*;
-   use crate::fetchers::test_helpers::test_functions::marshall;
+   use super::test_data::sample_pools;
    use book::tuple_utils::fst;
 
    fn sample_pivot_pools() -> Vec<String> { "
@@ -80,56 +100,40 @@ const poolAssets = {
 };".lines().map(s).collect()
    }
 
-   #[test]
-   fn test_raw_pivots_count() {
+   #[test] fn test_raw_pivots_count() {
       let rp = raw_pools(&sample_pivot_pools());
       assert_eq!(7, rp.len());
    }
 
-   #[test]
-   fn test_pool_last_ok() {
+   #[test] fn test_pool_last_ok() {
       let mb_btc_eth = pool("[ 'BTC', 'ETH' ]");
       assert!(mb_btc_eth.is_ok());
    }
 
-   #[test]
-   fn fail_non_pool() {
+   #[test] fn fail_non_pool() {
       let mb_btc_eth = pool("The gnerrs com from der voodverk out.");
       assert!(mb_btc_eth.is_err());
    }
 
-   #[test]
-   fn fail_pool_trailing_detritus() {
+   #[test] fn fail_pool_trailing_detritus() {
       let mb_btc_eth = pool("    [ 'BTC', 'ETH' ], and some other data");
       assert!(mb_btc_eth.is_err());
    }
 
-   #[test]
-   fn test_pool_btc_eth_medial() -> ErrStr<()> {
+   #[test] fn test_pool_btc_eth_medial() -> ErrStr<()> {
       let btc_eth = pool("[ 'BTC', 'ETH' ],")?;
       assert_eq!("BTC+ETH", &btc_eth.to_string());
       Ok(())
    }
 
-   #[tokio::test]
-   async fn test_fetch_pool_names_ok() -> ErrStr<()> {
-      let (root_url, _aliases) = marshall()?;
-      let ans = fetch_pool_names(&root_url).await;
-      assert!(ans.is_ok());
-      Ok(())
-   }
-
-   #[tokio::test]
-   async fn test_fetch_pool_names_has_pools() -> ErrStr<()> {
-      let (root_url, _aliases) = marshall()?;
-      let ans = fetch_pool_names(&root_url).await?;
-      assert!(!ans.is_empty());
+   #[tokio::test] async fn test_fetch_pool_names_has_pools() -> ErrStr<()> {
+      let pools = sample_pools().await?;
+      assert!(!pools.is_empty());
       Ok(())
    }
 
    #[tokio::test] async fn test_fetch_pool_names_has_btc_pool() -> ErrStr<()> {
-      let (root_url, _aliases) = marshall()?;
-      let pools = fetch_pool_names(&root_url).await?;
+     let pools = sample_pools().await?;
       assert!(pools.iter().any(|x| &fst(x.as_tuple()) == "BTC"));
       Ok(())
    }
