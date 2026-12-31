@@ -41,7 +41,6 @@ fn alphanum(input: &str) -> String {
 
 // ----- TESTS -------------------------------------------------------
 
-#[cfg(test)]
 #[cfg(not(tarpaulin_include))]
 pub mod test_data {
    use super::*;
