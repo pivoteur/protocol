@@ -3,7 +3,7 @@ use super::types::pools::{Pool,pool_from_str};
 
 // ----- location of the pivot-files ----------------------------------------
 
-fn raw_url(root_url: &str) -> String {
+pub fn raw_url(root_url: &str) -> String {
    format!("{}/refs/heads/main", root_url)
 }
 

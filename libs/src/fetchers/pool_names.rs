@@ -45,11 +45,15 @@ fn alphanum(input: &str) -> String {
 #[cfg(not(tarpaulin_include))]
 pub mod test_data {
    use super::*;
-   use crate::fetchers::test_helpers::test_functions::marshall;
+   use crate::{
+      fetchers::test_helpers::test_functions::marshall,
+      paths::raw_url
+   };
 
    pub async fn sample_pools() -> ErrStr<Vec<Pool>> {
       let (root_url, _aliases) = marshall()?;
-      let url = format!("{root_url}/quizzes/data/sample-pool-assets.js");
+      let raw = raw_url(&root_url);
+      let url = format!("{raw}/quizzes/data/sample-pool-assets.js");
       fetch_pool_names_from(&url).await
    }
 }

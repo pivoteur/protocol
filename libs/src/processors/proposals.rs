@@ -45,16 +45,17 @@ async fn process_pools0(root_url: &str, pools: &[Pool],
    let mut proposals = Vec::new();
 
    for pool in pools {
+      log!("processing pivots in pool {}", pool);
       let (primary, _) = pool.as_tuple();
       let ((opens, closes), max_date) =
          fetch_pivots(root_url, pool, a, debug).await?;
       let ans =
          propose(&proposer, pool, &primary, opens, closes, &max_date, debug)?;
       if ans.is_empty() {
-         log!("No close pivots for {}", &pool);
+         log!("No close pivots for {}", pool);
          no_closes.push(pool.clone());
       } else {
-         log!("{} for {}", plural(ans.len(), "close pivot call"), &pool);
+         log!("{} for {}", plural(ans.len(), "close pivot call"), pool);
          proposals.extend(ans); 
       }
    }
