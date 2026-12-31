@@ -14,19 +14,25 @@ use book::{
 use libs::{
    collections::assets::Assets,
    fetchers::{
-      assets::pool::{available_assets_fetcher,subtractor},
+      assets::pool::{ available_assets_fetcher, subtractor },
       pool_names::fetch_pool_names,
       quotes::fetch_quotes
    },
-   types::{ tokens::coins::Coin, comps::Composition }
+   types::{ comps::Composition, pools::Pool, tokens::coins::Coin }
 };
 
 async fn health_computer(f: impl Fn(&mut Assets, &Coin) -> ErrStr<()>,
                          root_url: &str, date: &Dttm, debug: bool) 
       -> ErrStr<Vec<Composition>> {
-   debug!("health_computer", debug);
-   log!("Computing pivot pool health");
    let pools = fetch_pool_names(&root_url).await?;
+   health_computer1(f, root_url, &pools, date, debug).await
+}
+
+async fn health_computer1(f: impl Fn(&mut Assets, &Coin) -> ErrStr<()>,
+                          root_url: &str, pools: &[Pool], date: &Dttm,
+                          debug: bool) -> ErrStr<Vec<Composition>> {
+   debug!("health_computer1", debug);
+   log!("Computing pivot pool health");
    let quotes = fetch_quotes(date).await?;
    let mut ans = Vec::new();
    for pool in pools {
@@ -63,7 +69,7 @@ fn report_health(dt: Dttm, v: Vec<Composition>) -> ErrStr<()> {
 /// prints the current available assets for all pivot pools: a health-check.
 #[derive(Debug, Parser)]
 #[command(name = "hwaet")]
-#[command(version = "1.1.0")]
+#[command(version = "1.1.1")]
 struct Args {
    /// protocol to run the health-check on, e.g.: PIVOT
    protocol: UppercaseString,
@@ -99,14 +105,18 @@ mod functional_tests {
    use super::test_functions::mock_subtractor as s;
    use paste::paste;
    use book::{ create_testing, date_utils::yesterday, utils::now };
-   use libs::fetchers::test_helpers::test_functions::marshall;
+   use libs::fetchers::{
+      pool_names::test_data::sample_pools,
+      test_helpers::test_functions::marshall
+   };
 
    create_testing!("quiz07::d_health");
 
    run!("compute_health", " (using mock subtractor)", {
       let yday = Dttm::from(yesterday());
       let (root_url, _) = marshall()?;
-      let comps = now(health_computer(s, &root_url, &yday, true))?;
+      let pools = now(sample_pools())?;
+      let comps = now(health_computer1(s, &root_url, &pools, &yday, true))?;
       report_health(yday, comps)?;
    });
 }
@@ -119,14 +129,19 @@ mod tests {
    use std::collections::HashSet;
    use book::date_utils::yesterday;
    use libs::{
-      fetchers::test_helpers::test_functions::marshall,
+      fetchers::{
+         pool_names::test_data::sample_pools,
+         test_helpers::test_functions::marshall
+      },
       types::pools::Pool
    };
 
    #[tokio::test]
    async fn test_compute_health_ok_mock_subtractor() -> ErrStr<()> {
       let (url, _) = marshall()?;
-      let hc = health_computer(s, &url, &yesterday().into(), false).await;
+      let pools = sample_pools().await?;
+      let hc =
+         health_computer1(s, &url, &pools, &yesterday().into(), false).await;
       assert!(hc.is_ok());
       Ok(())
    }
@@ -135,11 +150,11 @@ mod tests {
    async fn test_compute_health_all_pools_with_debug_mock_subtractor()
          -> ErrStr<()> {
       let (root_url, _) = marshall()?;
+      let pools = sample_pools().await?;
       let yday = Dttm::from(yesterday());
-      let npools = fetch_pool_names(&root_url).await?;
       let pool_names: HashSet<String> =
-         npools.iter().map(Pool::pool_name).collect();
-      let assets = health_computer(s, &root_url, &yday, true).await?;
+         pools.iter().map(Pool::pool_name).collect();
+      let assets = health_computer1(s, &root_url, &pools, &yday, true).await?;
       let al = &assets.len();
       let pl = &pool_names.len();
       assert_eq!(pl, al, "Assets {al} do not equal pools {pl}!");
