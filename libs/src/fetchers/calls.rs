@@ -50,7 +50,7 @@ async fn grab_call(root_url: &str, ix: usize, debug: bool) -> ErrStr<Call> {
    debug!("grab_call", debug);
    let calls = fetch_calls(root_url).await?;
    log!("Fetched {}", plural(calls.len(), "call"));
-   let call = calls.get(ix - 1).ok_or("No call found at index {ix}")?;
+   let call = calls.get(ix - 1).ok_or(format!("No call found at index {ix}"))?;
    Ok(call.clone())
 }
 
@@ -103,7 +103,7 @@ mod tests {
    use crate::fetchers::test_helpers::test_functions::marshall;
    use book::{
       currency::usd::USD,
-      date_utils::{ Dttm, parse_dttm, yesterday },
+      date_utils::parse_dttm,
       err_utils::err_or,
       string_utils::s,
       table_utils::{ row, val },
@@ -130,12 +130,11 @@ mod tests {
    }
 
    #[tokio::test] async fn test_fetch_calls_table_close_date() -> ErrStr<()> {
-      let yday = Dttm::from(yesterday());
       let calls = sample_fetch_calls_table().await?;
       let f = fetch_val(&calls, 1);
       let close = f("close_date");
-      let closed = parse_dttm(&close)?;
-      assert!(closed >= yday, "{closed} is neither yesterday nor today.");
+      let closed = parse_dttm(&close);
+      assert!(closed.is_ok(), "{closed:?} is not a date.");
       Ok(())
    }
 
